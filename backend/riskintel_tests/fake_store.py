@@ -22,6 +22,8 @@ class FakeWebStore:
         self.stored: dict[str, dict[str, object]] = {}  # ext -> version -> report as analysed at download time
         self.audits: list[tuple[str, bool]] = []  # (ext_id, force) per real analysis
         self.version_checks = 0
+        self.fail_next: dict[str, list[Exception]] = {}  # ext -> errors the next audits raise, in order
+        self.hold: dict[str, object] = {}  # ext -> threading.Event an audit waits for (a slow download)
         monkeypatch.setattr(core, "audit", self.audit)
         monkeypatch.setattr(core, "audit_upload", lambda data, mode="dataflow": self._upload(data))
         monkeypatch.setattr(core, "load_report", self.load_report)
@@ -52,6 +54,10 @@ class FakeWebStore:
         ext_id = core.validate_extension_id(ext_id)
         if ext_id not in self.latest:
             raise core.ExtensionNotFound(f"{ext_id} is not available on the Chrome Web Store")
+        if self.fail_next.get(ext_id):
+            raise self.fail_next[ext_id].pop(0)
+        if ext_id in self.hold:
+            self.hold[ext_id].wait(10)
         self.audits.append((ext_id, force))
         version = self.latest[ext_id]
         report = self.published[ext_id][version][0]

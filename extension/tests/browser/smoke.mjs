@@ -90,8 +90,11 @@ async function openPage(cdp, url) {
   const { targetId } = await cdp.send("Target.createTarget", { url });
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
   await cdp.send("Runtime.enable", {}, sessionId);
-  const evaluate = async (expression) =>
-    (await cdp.send("Runtime.evaluate", { expression, returnByValue: true }, sessionId)).result.value;
+  const evaluate = async (expression) => {
+    const res = await cdp.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }, sessionId);
+    if (res.exceptionDetails) throw new Error(res.exceptionDetails.exception?.description ?? "evaluation failed");
+    return res.result.value;
+  };
   return { targetId, sessionId, evaluate };
 }
 
@@ -156,6 +159,27 @@ async function main() {
           && /developer mode/.test(rows[0].note), rows[0].tags.join(","));
         check("HTML in an extension name is shown as text, not rendered",
           rows[0].name.includes("<b>not bold</b>") && !rows[0].bold, rows[0].name);
+
+        // A real background scan from inside the extension (Dark Reader is cheap: already analysed).
+        const DARK_READER = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
+        const started = await tab.evaluate(`import(chrome.runtime.getURL("src/lib/scans.js"))
+          .then(m => m.startScan(["${DARK_READER}"]).then(s => s.status))`);
+        const result = await waitFor(() => tab.evaluate(`chrome.storage.local.get("results")
+          .then(r => r.results?.["${DARK_READER}"] ?? null)`), "the scan result", 120000);
+        check("a background scan runs from the extension and stores the result",
+          started === "running" && result.status === "done" && Number.isInteger(result.score),
+          `score ${result.score} (${result.level}), version ${result.version}`);
+        const alarmGone = await waitFor(() => tab.evaluate(`chrome.storage.local.get("scan")
+          .then(s => s.scan.status === "done" && chrome.alarms.get("scan-poll").then(a => !a))`), "the scan to finish");
+        check("the polling alarm is removed when the scan is done", alarmGone);
+
+        // Show that result for an installed Web Store extension (the test profile has none, so fake the list).
+        await tab.evaluate(`chrome.storage.local.set({ installed: { updatedAt: new Date().toISOString(), sync: { ok: true },
+          extensions: [{ id: "${DARK_READER}", name: "Dark Reader", version: "${result.version}", enabled: true,
+            source: "webstore", auditable: true, note: "", iconUrl: null }] } })`);
+        const badge = await waitFor(() => tab.evaluate(
+          `document.querySelector('[data-id="${DARK_READER}"] .badge')?.textContent ?? null`), "the score badge");
+        check("the dashboard shows the score badge", badge === `${result.score} ${result.level[0].toUpperCase()}${result.level.slice(1)}`, badge);
       }
       await cdp.send("Target.closeTarget", { targetId: tab.targetId });
     }

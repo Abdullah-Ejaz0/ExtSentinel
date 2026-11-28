@@ -1,8 +1,11 @@
 """Background scans: submit a list of extensions, get a job ID at once, poll for progress.
 
 Analysis can take minutes for large extensions, so the UI never waits on one
-HTTP request. Scans run in a small worker pool of their own, separate from
-the backend's pool that serves interactive requests.
+HTTP request. Scans run in worker pools of their own, separate from the
+backend's pool that serves interactive requests:
+  * requested scans (the user pressed "Scan now") use `workers` threads
+  * scheduled re-scans use one thread of their own, so routine re-checks of
+    large extensions never hold up a scan the user is waiting for
 
 Jobs live in memory (the most recent MAX_JOBS); their results are persisted
 by the monitor (scored reports, watchlist, alerts), so a restart loses only
@@ -27,6 +30,7 @@ class ScanManager:
     def __init__(self, monitor: Monitor, workers: int) -> None:
         self.monitor = monitor
         self._pool = ThreadPoolExecutor(max_workers=max(1, workers), thread_name_prefix="scan")
+        self._schedule_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="scheduled-scan")
         self._jobs: dict[str, ScanJob] = {}
         self._lock = threading.Lock()
 
@@ -49,9 +53,10 @@ class ScanManager:
             self._jobs[job.job_id] = job
             for old in list(self._jobs)[:-MAX_JOBS]:
                 del self._jobs[old]
+        pool = self._schedule_pool if trigger == "schedule" else self._pool
         for index, item in enumerate(job.items):
             if item.status == "queued":
-                self._pool.submit(self._run, job.job_id, index, item.extension_id, force)
+                pool.submit(self._run, job.job_id, index, item.extension_id, force)
         return self.get(job.job_id)
 
     def get(self, job_id: str) -> ScanJob | None:
@@ -66,6 +71,7 @@ class ScanManager:
 
     def shutdown(self) -> None:
         self._pool.shutdown(wait=False, cancel_futures=True)
+        self._schedule_pool.shutdown(wait=False, cancel_futures=True)
 
     def _run(self, job_id: str, index: int, ext_id: str, force: bool) -> None:
         self._update(job_id, index, status="running")

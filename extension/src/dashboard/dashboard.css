@@ -13,6 +13,33 @@
 .content { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
 .content h2 { font-size: 16px; margin-bottom: 4px; }
 
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.section-head p { margin: 0; }
+.scan-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+#scan-status { font-size: 13px; }
+
+.badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 13px;
+}
+.badge strong { font-size: 15px; }
+.level-safe { color: var(--safe); }
+.level-low { color: var(--low); }
+.level-medium { color: var(--medium); }
+.level-high { color: var(--high); }
+.level-critical { color: var(--critical); }
+
 .notice {
   margin: 12px 0 0;
   padding: 8px 12px;

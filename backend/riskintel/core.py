@@ -7,11 +7,16 @@ changes something, this is the only file that has to be updated.
 
 from __future__ import annotations
 
+import os
+import threading
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
+
 from extsentinel import __version__ as analyzer_version
 from extsentinel.api import _http_error, _run
 from extsentinel.api import app as analysis_app
 from extsentinel.api import auditor as _auditor
-from extsentinel.fetcher import ExtensionNotFound, InvalidExtensionId, validate_extension_id
+from extsentinel.fetcher import ExtensionNotFound, FetchError, InvalidExtensionId, validate_extension_id
 from extsentinel.models import (
     Category,
     Confidence,
@@ -30,6 +35,7 @@ __all__ = [
     "ExtensionNotFound",
     "ExtensionPackage",
     "ExtensionReport",
+    "FetchError",
     "Finding",
     "InvalidExtensionId",
     "Severity",
@@ -45,23 +51,77 @@ __all__ = [
     "load_report",
     "max_upload_bytes",
     "run_in_worker",
+    "shutdown_analysis_processes",
     "validate_extension_id",
     "versions",
 ]
 
 # The backend's own helpers, so our routes behave exactly like its routes:
 http_error = _http_error  # backend exception -> HTTPException with the right status code
-run_in_worker = _run  # run blocking analysis in the backend's thread pool (shared CPU limit)
+run_in_worker = _run  # run blocking work in the backend's thread pool (shared limit)
+
+
+# ---------------------------------------------------------------- analysis in child processes
+# The analysis spends long stretches in C code (the JavaScript parser) that holds Python's
+# global interpreter lock. Run in a thread, it froze the web server for 1-10 s at a time
+# (measured), long enough for clients to time out and the server to stop accepting
+# connections. In a separate process it has its own interpreter and lock, so the server
+# stays responsive. Size: RISKINTEL_ANALYSIS_PROCESSES (default 3 = 2 requested scans
+# + 1 scheduled scan running at once).
+_pool: ProcessPoolExecutor | None = None
+_pool_lock = threading.Lock()
+
+
+def _analysis_pool() -> ProcessPoolExecutor:
+    global _pool
+    with _pool_lock:
+        if _pool is None:
+            _pool = ProcessPoolExecutor(max_workers=int(os.environ.get("RISKINTEL_ANALYSIS_PROCESSES", "3")))
+        return _pool
+
+
+def _in_child_process(fn, *args) -> ExtensionReport:
+    global _pool
+    try:
+        report_json = _analysis_pool().submit(fn, *args).result()
+    except BrokenProcessPool as exc:
+        with _pool_lock:  # a child died (e.g. out of memory): start a fresh pool next time
+            _pool = None
+        raise RuntimeError("the analysis process crashed") from exc
+    return ExtensionReport.model_validate_json(report_json)
+
+
+def _audit_webstore_child(ext_id: str, force: bool, mode: str) -> str:  # runs in a child process
+    return _auditor.audit_webstore(ext_id, force, mode).model_dump_json()
+
+
+def _audit_upload_child(data: bytes, mode: str) -> str:  # runs in a child process
+    return _auditor.audit_upload(data, mode).model_dump_json()
+
+
+def shutdown_analysis_processes() -> None:
+    """Stop the analysis processes, including busy ones (a large analysis can take minutes)."""
+    global _pool
+    with _pool_lock:
+        if _pool is None:
+            return
+        pool, _pool = _pool, None
+    # Python 3.11 has no public way to stop busy workers (3.14 adds terminate_workers()).
+    workers = list((getattr(pool, "_processes", None) or {}).values())
+    pool.shutdown(wait=False, cancel_futures=True)
+    for process in workers:
+        if process.is_alive():
+            process.terminate()
 
 
 def audit(ext_id: str, force: bool = False, mode: str = "dataflow") -> ExtensionReport:
-    """Analyse a Chrome Web Store extension; the backend caches recent results."""
-    return _auditor.audit_webstore(ext_id, force, mode)
+    """Analyse a Chrome Web Store extension (in a child process); the backend caches recent results."""
+    return _in_child_process(_audit_webstore_child, ext_id, force, mode)
 
 
 def audit_upload(data: bytes, mode: str = "dataflow") -> ExtensionReport:
-    """Analyse an uploaded .crx/.zip (e.g. our own test extensions). Stored as local-<hash>."""
-    return _auditor.audit_upload(data, mode)
+    """Analyse an uploaded .crx/.zip (in a child process). Stored as local-<hash>."""
+    return _in_child_process(_audit_upload_child, data, mode)
 
 
 def max_upload_bytes() -> int:

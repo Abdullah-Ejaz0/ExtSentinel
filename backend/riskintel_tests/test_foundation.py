@@ -44,6 +44,44 @@ def test_backend_routes_and_risk_routes_are_served():
     assert body["status"] == "ok" and body["analyzer_version"] == core.analyzer_version
 
 
+def test_analysis_runs_in_a_child_process_and_errors_come_back(tmp_path, monkeypatch):
+    import io
+    import json
+    import zipfile
+
+    import pytest
+
+    monkeypatch.setenv("EXTSENTINEL_DATA_DIR", str(tmp_path))  # the child process stores data here
+    core.shutdown_analysis_processes()  # so the pool starts with this environment
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("manifest.json", json.dumps({"manifest_version": 3, "name": "Tiny", "version": "1.0",
+                                                "permissions": ["cookies"]}))
+    try:
+        report = core.audit_upload(buf.getvalue())
+        assert report.name == "Tiny" and "cookies" in report.permissions
+        assert any(tmp_path.rglob("*.json"))  # written by the child, not into the real data folder
+        with pytest.raises(Exception) as err:
+            core.audit_upload(b"not a zip at all")
+        assert core.http_error(err.value).status_code == 422  # the backend's own error type survived
+    finally:
+        core.shutdown_analysis_processes()
+
+
+def test_shutdown_stops_busy_analysis_processes():
+    import time
+
+    pool = core._analysis_pool()
+    pool.submit(time.sleep, 60)  # a "long analysis" keeps one worker busy
+    time.sleep(1.5)
+    workers = list(pool._processes.values())
+    assert any(p.is_alive() for p in workers)
+    core.shutdown_analysis_processes()
+    for p in workers:
+        p.join(5)
+    assert not any(p.is_alive() for p in workers)
+
+
 def test_unknown_version_returns_none():
     assert core.load_report("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "0.0.0") is None
     assert core.load_package("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "0.0.0") is None

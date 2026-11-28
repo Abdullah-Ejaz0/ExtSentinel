@@ -7,11 +7,14 @@ Monitor.scan(), so all of them update the watchlist and raise alerts the same wa
               (Google often removes extensions found to be malicious)
 
 Scans of the same extension never run at the same time (per-extension lock).
+A temporary download failure (connection dropped, timeout) is retried after a
+short pause; "not on the Web Store" is an answer, not a failure, and is not retried.
 """
 
 from __future__ import annotations
 
 import threading
+import time
 from dataclasses import dataclass
 from datetime import datetime, timezone
 
@@ -29,8 +32,11 @@ class ScanOutcome:
 
 
 class Monitor:
-    def __init__(self, engine: RiskEngine, store: RiskStore) -> None:
+    FETCH_ATTEMPTS = 2
+
+    def __init__(self, engine: RiskEngine, store: RiskStore, retry_delay_seconds: float = 3.0) -> None:
         self.engine, self.store = engine, store
+        self.retry_delay_seconds = retry_delay_seconds
         self._locks: dict[str, threading.Lock] = {}
         self._locks_guard = threading.Lock()
 
@@ -39,7 +45,7 @@ class Monitor:
         with self._lock_for(ext_id):
             before = core.versions(ext_id)
             try:
-                scored = self.engine.current(ext_id, force)
+                scored = self._current_with_retry(ext_id, force)
             except core.ExtensionNotFound:
                 self._removed(ext_id, before)
                 raise
@@ -55,6 +61,18 @@ class Monitor:
                 last_score=scored.score, last_level=scored.level, last_error=None, removed_from_store=False,
             )
             return ScanOutcome(scored, new_version, alert)
+
+    def _current_with_retry(self, ext_id: str, force: bool) -> ScoredReport:
+        for attempt in range(1, self.FETCH_ATTEMPTS + 1):
+            try:
+                return self.engine.current(ext_id, force)
+            except core.ExtensionNotFound:
+                raise
+            except core.FetchError:
+                if attempt == self.FETCH_ATTEMPTS:
+                    raise
+                time.sleep(self.retry_delay_seconds)
+        raise AssertionError("unreachable")
 
     def _update_alert(self, ext_id: str, old_version: str, new_version: str) -> Alert | None:
         diff = self.engine.diff(ext_id, old_version, new_version)

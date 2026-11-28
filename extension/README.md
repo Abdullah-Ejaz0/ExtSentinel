@@ -21,6 +21,8 @@ src/lib/config.js      defaults (backend URL, timeouts)
 src/lib/api.js         the only module that talks to the backend
 src/lib/extensions.js  installed items -> audit list (Web Store / unpacked / other); pure functions
 src/lib/installed.js   reads installed extensions, stores them, syncs the backend watchlist
+src/lib/scans.js       background scans: start, follow progress (page timer + alarm), keep results
+src/lib/format.js      display helpers (level labels, "5 min ago")
 src/lib/dom.js         safe DOM building: text is never inserted as HTML
 src/lib/status.js      backend connection indicator
 src/popup/             toolbar popup

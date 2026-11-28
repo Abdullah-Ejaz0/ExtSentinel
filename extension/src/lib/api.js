@@ -49,6 +49,16 @@ export function health(options) {
   return request("/api/risk/health", options);
 }
 
+/** Start a background scan; returns the job at once (status "queued"/"running"). */
+export function startScan(extensionIds, force = false, options) {
+  return request("/api/scans", { ...options, method: "POST", body: { extension_ids: extensionIds, force } });
+}
+
+/** Progress of a background scan job. 404 if the backend no longer knows it (e.g. it restarted). */
+export function getScan(jobId, options) {
+  return request(`/api/scans/${encodeURIComponent(jobId)}`, options);
+}
+
 /** Make the backend's watchlist exactly these extension IDs (the auditable installed ones). */
 export function syncWatchlist(extensionIds, options) {
   return request("/api/watchlist", { ...options, method: "PUT", body: { extension_ids: extensionIds } });

@@ -180,6 +180,7 @@ async def _lifespan(application):
     finally:
         services.scheduler.stop()
         services.scans.shutdown()
+        core.shutdown_analysis_processes()
 
 
 app.router.lifespan_context = _lifespan

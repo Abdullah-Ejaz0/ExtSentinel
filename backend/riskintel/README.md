@@ -50,6 +50,12 @@ uvicorn riskintel.api:app --port 8000       # backend routes + risk routes + sch
   downloaded and analysed only if the version, its SHA-256 or the analyser changed. A score saved in the
   last `RECHECK_MINUTES` is reused without any network call.
 * **Background scans.** `POST /api/scans` returns at once (HTTP 202) with a job; poll `GET /api/scans/{id}`.
+  Requested scans and scheduled re-scans use separate workers, so routine re-checks never hold up a
+  scan the user is waiting for. A temporary download failure is retried once.
+* **Analysis runs in child processes** (`core.py`). The parser holds Python's global lock for long
+  stretches; in a thread it froze the web server for up to ~10 s at a time (measured), so clients timed out
+  and the server stopped accepting connections. In separate processes the server stays responsive
+  (measured under load: max 59 ms). Busy analyses are terminated when the server stops.
 * **Watchlist.** Every scanned extension is watched; `PUT /api/watchlist` replaces the list (e.g. with the
   extensions installed in the browser).
 * **Scheduler.** While the server runs, watched extensions not checked for `SCAN_INTERVAL_HOURS` are
@@ -93,7 +99,8 @@ Every point appears in `breakdown` with the calculation in `note`.
 | `RISKINTEL_CACHE_DIR` | `<backend data>/intel` | lookup cache |
 | `RISKINTEL_STORE_DIR` | `<backend data>/riskintel` | saved scores, watchlist, alerts |
 | `RISKINTEL_RECHECK_MINUTES` | `30` | reuse a fresh score without asking the Web Store |
-| `RISKINTEL_SCAN_WORKERS` | `2` | parallel background scans |
+| `RISKINTEL_SCAN_WORKERS` | `2` | parallel requested scans (scheduled re-scans have 1 more of their own) |
+| `RISKINTEL_ANALYSIS_PROCESSES` | `3` | analysis child processes (keep = scan workers + 1) |
 | `RISKINTEL_SCHEDULER` | `1` | `0` = no regular re-scans |
 | `RISKINTEL_SCAN_INTERVAL_HOURS` | `12` | re-scan interval for watched extensions |
 | `RISKINTEL_SCHEDULER_TICK_SECONDS` | `300` | how often the scheduler looks for due extensions |

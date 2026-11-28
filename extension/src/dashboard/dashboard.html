@@ -18,8 +18,16 @@
   </header>
   <main class="content">
     <section aria-labelledby="extensions-title">
-      <h2 id="extensions-title">Your extensions</h2>
-      <p id="extension-summary" class="muted" role="status">Reading your extensions…</p>
+      <div class="section-head">
+        <div>
+          <h2 id="extensions-title">Your extensions</h2>
+          <p id="extension-summary" class="muted" role="status">Reading your extensions…</p>
+        </div>
+        <div class="scan-bar">
+          <span id="scan-status" class="muted" role="status"></span>
+          <button id="scan-now" class="button primary" type="button">Scan now</button>
+        </div>
+      </div>
       <div id="sync-status"></div>
       <ul id="extension-list" class="ext-list"></ul>
     </section>

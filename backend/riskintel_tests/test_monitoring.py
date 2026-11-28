@@ -30,6 +30,7 @@ def web(monkeypatch):
 @pytest.fixture
 def svc(tmp_path, web):
     services = api.build_services(make_settings(tmp_path, recheck_minutes=0))
+    services.monitor.retry_delay_seconds = 0
     yield services
     services.scans.shutdown()
 
@@ -166,6 +167,39 @@ def test_background_job_returns_at_once_and_reports_each_extension(svc, web):
 
 def test_unknown_job_is_none(svc):
     assert svc.scans.get("nope") is None
+
+
+def test_temporary_download_failure_is_retried(svc, web):
+    web.publish(EXT_ID, "1.0")
+    web.fail_next[EXT_ID] = [core.FetchError("download failed: peer closed connection")]
+    assert svc.monitor.scan(EXT_ID).scored.report.version == "1.0"
+    web.fail_next[EXT_ID] = [core.FetchError("timeout"), core.FetchError("timeout again")]
+    web.publish(EXT_ID, "1.1")
+    with pytest.raises(core.FetchError):  # gives up after two attempts
+        svc.monitor.scan(EXT_ID)
+
+
+def test_not_on_store_is_not_retried(svc, web, monkeypatch):
+    calls = []
+    real = svc.engine.current
+    monkeypatch.setattr(svc.engine, "current", lambda *a: (calls.append(a), real(*a))[1])
+    with pytest.raises(core.ExtensionNotFound):
+        svc.monitor.scan("c" * 32)
+    assert len(calls) == 1
+
+
+def test_scan_now_is_not_held_up_by_scheduled_rescans(svc, web):
+    import threading
+    for ext in (EXT_ID, OTHER_ID):
+        web.publish(ext, "1.0")
+    web.hold[EXT_ID] = threading.Event()  # the scheduled scan of EXT_ID is very slow
+    svc.engine.store.watch([EXT_ID])
+    scheduled = svc.scheduler.run_due(datetime.now(timezone.utc))
+    requested = svc.scans.submit([OTHER_ID])  # the user presses "Scan now" meanwhile
+    assert wait_for(svc, requested.job_id).items[0].status == "done"
+    assert svc.scans.get(scheduled.job_id).status != "done"  # still busy, and did not block the user
+    web.hold[EXT_ID].set()
+    assert wait_for(svc, scheduled.job_id).items[0].status == "done"
 
 
 # ------------------------------------------------------------------ scheduler
