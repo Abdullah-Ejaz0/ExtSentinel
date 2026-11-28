@@ -5,4 +5,6 @@ scores reports, extracts network endpoints, checks them against threat
 intelligence and compares extension versions.
 """
 
-__version__ = "0.1.0"
+# Bump whenever the output for the same input can change (endpoints, intel, review, scoring):
+# saved scored reports from another version are recomputed instead of reused.
+__version__ = "0.2.1"

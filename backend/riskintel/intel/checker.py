@@ -58,22 +58,36 @@ class IntelChecker:
                 d.age_days = max(0, (now - res.registered_at).days)
                 d.sources.append("rdap")
 
-        names = [d.domain for d in to_check]
+        by_name = {d.domain: d for d in to_check}
+        urls = self._urls_by_domain(endpoints, by_name)
+        failures = []
         for provider in self.providers:
-            for name, verdict in provider.check(names).items():
-                d = next(x for x in to_check if x.domain == name)
+            result = provider.check(list(by_name), urls)
+            if result.error:
+                failures.append(f"Reputation check '{provider.name}' failed: {result.error}")
+            for name, verdict in result.verdicts.items():
+                d = by_name[name]
                 d.sources.append(provider.name)
                 if VERDICT_RANK[verdict] > VERDICT_RANK[d.reputation]:
                     d.reputation = verdict
 
-        return IntelResult(domains, intel_findings(domains, endpoints), self._warnings(to_check))
+        return IntelResult(domains, intel_findings(domains, endpoints), self._warnings(to_check) + failures)
+
+    @staticmethod
+    def _urls_by_domain(endpoints: list[Endpoint], by_name: dict[str, DomainIntel]) -> dict[str, list[str]]:
+        urls: dict[str, list[str]] = {}
+        for e in endpoints:
+            name = registrable_domain(e.host) if e.kind == "web" and not e.listed_only else None
+            if name in by_name:
+                urls.setdefault(name, []).extend(e.urls)
+        return urls
 
     def _group(self, endpoints: list[Endpoint]) -> list[DomainIntel]:
         grouped: dict[str, DomainIntel] = {}
         weight: dict[str, int] = {}
         for e in endpoints:
-            if e.kind != "web":
-                continue
+            if e.kind != "web" or e.listed_only:
+                continue  # local hosts and entries of domain lists are not servers to look up
             name = registrable_domain(e.host)
             if not name:
                 continue

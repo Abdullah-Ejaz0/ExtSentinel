@@ -26,7 +26,12 @@ two stored versions ─► (pipeline for each) ─► diff ─► VersionDiff
 | `intel/` | Domain age (RDAP), reputation (blocklist, Safe Browsing, VirusTotal), cache | `intel/findings.py` thresholds |
 | `scoring.py` | Findings → score, level, breakdown | `WEIGHTS` block |
 | `diff.py` | Version comparison and alert level | `ALERT RULES` block |
-| `pipeline.py` | Runs the steps in order | step order |
+| `pipeline.py` | Runs the steps in order; cheap "current version" logic | step order |
+| `updates.py` | Asks the Web Store for the latest version (no download) | – |
+| `store.py` | Saved scores, watchlist, alerts (under `<data>/riskintel/`) | – |
+| `monitor.py` | One scan of one extension + update/removal alerts | – |
+| `jobs.py` | Background scans with progress | worker count |
+| `scheduler.py` | Regular re-scans of watched extensions | interval |
 | `api.py` | HTTP routes added to the backend's app | – |
 
 ## Setup and run
@@ -34,19 +39,38 @@ two stored versions ─► (pipeline for each) ─► diff ─► VersionDiff
 ```bash
 cd backend
 pip install -r requirements.txt -r requirements-riskintel.txt
-pytest -q                                   # backend + riskintel tests
-uvicorn riskintel.api:app --port 8000       # backend routes + risk routes
+copy .env.example .env                      # then put your API keys in .env (never committed)
+pytest -q                                   # backend + riskintel tests (offline, no keys used)
+uvicorn riskintel.api:app --port 8000       # backend routes + risk routes + scheduler
 ```
+
+## Scanning and monitoring
+
+* **Cheap re-checks.** A scan first asks the Web Store for the latest version (~1 KB). The package is
+  downloaded and analysed only if the version, its SHA-256 or the analyser changed. A score saved in the
+  last `RECHECK_MINUTES` is reused without any network call.
+* **Background scans.** `POST /api/scans` returns at once (HTTP 202) with a job; poll `GET /api/scans/{id}`.
+* **Watchlist.** Every scanned extension is watched; `PUT /api/watchlist` replaces the list (e.g. with the
+  extensions installed in the browser).
+* **Scheduler.** While the server runs, watched extensions not checked for `SCAN_INTERVAL_HOURS` are
+  re-scanned in the background. A riskier new version or a removal from the Web Store creates an alert.
+* **Saved scores** carry `engine_version`; bump `riskintel.__version__` whenever output for the same input
+  can change, so old scores are recomputed.
 
 ## Routes (in addition to the backend's)
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/api/extensions/{id}/scored?force=false` | `ScoredReport` |
-| POST | `/api/analyze/scored` body `{"extension_ids": [...], "force": false}` | `{reports, errors}` |
+| POST | `/api/scans` body `{"extension_ids": [...], "force": false}` | `ScanJob` at once (202) – **use this from the UI** |
+| GET | `/api/scans/{job_id}` | `ScanJob` with per-extension status, score, alert |
+| GET | `/api/extensions/{id}/scored?force=false` | `ScoredReport` (waits for the analysis) |
+| POST | `/api/analyze/scored` body `{"extension_ids": [...]}` | `{reports, errors}` (waits) |
 | GET | `/api/extensions/{id}/diff?from_version=&to_version=` | `VersionDiff` (default: latest vs previous; 404 if fewer than two audited) |
 | POST | `/api/analyze/upload/scored` multipart `file` (.crx/.zip) | `ScoredReport` |
-| GET | `/api/risk/health` | versions |
+| GET / PUT | `/api/watchlist` | watched extensions / replace the list |
+| DELETE | `/api/watchlist/{id}` | stop watching |
+| GET | `/api/alerts?since=&extension_id=` | `Alert`s (update / removed), oldest first |
+| GET | `/api/risk/health` | versions and scheduler status |
 
 ## How the score works
 
@@ -67,6 +91,12 @@ Every point appears in `breakdown` with the calculation in `note`.
 | `RISKINTEL_RDAP_LOOKUPS_PER_AUDIT` | `25` | domain-age lookups per audit; the rest on later scans |
 | `RISKINTEL_KNOWN_GOOD_FILE` / `RISKINTEL_BLOCKLIST_FILE` | `riskintel/data/*.txt` | domain lists |
 | `RISKINTEL_CACHE_DIR` | `<backend data>/intel` | lookup cache |
+| `RISKINTEL_STORE_DIR` | `<backend data>/riskintel` | saved scores, watchlist, alerts |
+| `RISKINTEL_RECHECK_MINUTES` | `30` | reuse a fresh score without asking the Web Store |
+| `RISKINTEL_SCAN_WORKERS` | `2` | parallel background scans |
+| `RISKINTEL_SCHEDULER` | `1` | `0` = no regular re-scans |
+| `RISKINTEL_SCAN_INTERVAL_HOURS` | `12` | re-scan interval for watched extensions |
+| `RISKINTEL_SCHEDULER_TICK_SECONDS` | `300` | how often the scheduler looks for due extensions |
 
 ## Known limitations
 
@@ -76,3 +106,8 @@ Every point appears in `breakdown` with the calculation in `note`.
 * Some TLDs (.io, .gl, …) have no RDAP service, so their age stays unknown.
 * Without an API key, reputation uses only the local blocklist.
 * Version history starts with the first audit: the Web Store only serves the latest version.
+* Hosts that appear only in large domain lists (filter lists) are not checked or scored; a domain hidden
+  among 100+ decoys is caught only if data is traced to it.
+* Regular re-scans run only while the server runs (missed checks run at the next start). Jobs are kept in
+  memory; their results (scores, watchlist, alerts) are on disk.
+* The backend is single-user: one watchlist and one alert list per server.

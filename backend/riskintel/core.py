@@ -11,7 +11,7 @@ from extsentinel import __version__ as analyzer_version
 from extsentinel.api import _http_error, _run
 from extsentinel.api import app as analysis_app
 from extsentinel.api import auditor as _auditor
-from extsentinel.fetcher import InvalidExtensionId, validate_extension_id
+from extsentinel.fetcher import ExtensionNotFound, InvalidExtensionId, validate_extension_id
 from extsentinel.models import (
     Category,
     Confidence,
@@ -27,6 +27,7 @@ __all__ = [
     "Category",
     "Confidence",
     "Evidence",
+    "ExtensionNotFound",
     "ExtensionPackage",
     "ExtensionReport",
     "Finding",
@@ -36,6 +37,7 @@ __all__ = [
     "analyzer_version",
     "audit",
     "audit_upload",
+    "chrome_version",
     "data_dir",
     "http_error",
     "is_all_hosts",
@@ -64,6 +66,11 @@ def audit_upload(data: bytes, mode: str = "dataflow") -> ExtensionReport:
 
 def max_upload_bytes() -> int:
     return _auditor.cfg.max_download_bytes
+
+
+def chrome_version() -> str:
+    """Browser version the backend reports to the Web Store; version checks use the same."""
+    return _auditor.cfg.chrome_version
 
 
 def versions(ext_id: str) -> list[str]:

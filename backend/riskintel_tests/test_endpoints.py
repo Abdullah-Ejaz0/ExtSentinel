@@ -76,6 +76,52 @@ def test_invalid_flow_host_is_dropped():
     assert hosts({}, [flow("extensions")]) == {}
 
 
+def big_list(n=120, extra=""):
+    return "\n".join(f'"||site{i}.com^"  "https://site{i}.com/"' for i in range(n)) + extra
+
+
+def test_hosts_only_in_large_domain_lists_are_listed_only():
+    found = hosts({"rulesets/filters.js": big_list(extra="\n'https://shared.com/'"),
+                   "bg.js": "fetch('https://shared.com/api')"})
+    assert found["site5.com"].listed_only
+    assert not found["shared.com"].listed_only  # also used in normal code
+
+
+def test_small_files_are_not_lists():
+    assert not hosts({"a.js": big_list(n=20)})["site5.com"].listed_only
+
+
+def test_lists_split_over_many_small_files_in_one_folder():
+    files = {f"rulesets/lang{k}.js": "\n".join(f"'https://s{k}x{i}.com/'" for i in range(40)) for k in range(10)}
+    files["js/app.js"] = "fetch('https://api.vendor.com/x')"
+    found = hosts(files)
+    assert found["s3x7.com"].listed_only and not found["api.vendor.com"].listed_only
+
+
+def test_root_files_never_form_a_list_folder():
+    files = {f"part{k}.js": "\n".join(f"'https://r{k}x{i}.com/'" for i in range(40)) for k in range(10)}
+    assert not hosts(files)["r3x7.com"].listed_only
+
+
+def test_listed_host_that_receives_data_stays_a_destination():
+    endpoints = extract_endpoints({"lists.js": big_list().encode()}, [flow("site7.com")])
+    by_host = {e.host: e for e in endpoints}
+    assert not by_host["site7.com"].listed_only and by_host["site7.com"].receives == ["COOKIES"]
+    assert endpoints[0].host == "site7.com"
+
+
+def test_block_rule_files_only_contribute_redirect_targets():
+    import json
+    rules = [{"id": 1, "action": {"type": "block"}, "condition": {"urlFilter": "||tracker.net^"}},
+             {"id": 2, "action": {"type": "redirect", "redirect": {"url": "https://landing.example-ads.com/x"}},
+              "condition": {"urlFilter": "||shop.com/"}},
+             {"id": 3, "action": {"type": "block"}, "condition": {"requestDomains": ["https://evil-ad.biz/"]}}]
+    manifest = {"declarative_net_request": {"rule_resources": [{"id": "r", "path": "/rules/main.json"}]}}
+    found = hosts({"manifest.json": json.dumps(manifest), "rules/main.json": json.dumps(rules)})
+    assert list(found) == ["landing.example-ads.com"]
+    assert found["landing.example-ads.com"].origins == ["redirect_rule"]
+
+
 def test_local_destinations_are_kept_and_marked():
     found = hosts({"c.js": "fetch('http://localhost:9999/steal'); fetch('http://192.168.1.4/x');"})
     assert found["localhost"].kind == "local" and found["192.168.1.4"].kind == "local"

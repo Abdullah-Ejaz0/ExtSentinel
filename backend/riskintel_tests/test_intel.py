@@ -140,6 +140,25 @@ def test_rate_limit_stops_lookups_and_is_retried_next_audit(tmp_path):
     assert all(d.age_days == 900 for d in second.domains)  # the 429s were not cached as failures
 
 
+def test_listed_only_hosts_are_not_looked_up_or_scored(tmp_path):
+    net = FakeNet({"blocked-tracker.com": 2})
+    listed = Endpoint(host="blocked-tracker.com", kind="web", origins=["code"], listed_only=True)
+    result = make_checker(tmp_path, net, blocklist=["blocked-tracker.com"]).assess([listed], now=NOW)
+    assert net.requests == [] and result.domains == [] and result.findings == []
+
+
+def test_safe_browsing_never_sends_non_web_urls(tmp_path):
+    sent = []
+
+    def handler(request):
+        sent.extend(e["url"] for e in __import__("json").loads(request.content)["threatInfo"]["threatEntries"])
+        return httpx.Response(200, json={})
+
+    sb = SafeBrowsing("key", httpx.Client(transport=httpx.MockTransport(handler)), IntelCache(tmp_path))
+    result = sb.check(["z.net"], {"z.net": ["wss://s.z.net/", "https://z.net/a"]})
+    assert sent == ["http://z.net/", "https://z.net/a"] and result.error is None
+
+
 def test_allowlist_covers_subdomains_on_shared_suffixes(tmp_path):
     net = FakeNet({})
     result = make_checker(tmp_path, net).assess([ep("fonts.googleapis.com")], now=NOW)
@@ -186,15 +205,46 @@ def test_virustotal_respects_budget_and_cache(tmp_path):
         return httpx.Response(200, json={"data": {"attributes": {"last_analysis_stats": {"malicious": 3}}}})
 
     vt = VirusTotal("key", httpx.Client(transport=httpx.MockTransport(handler)), IntelCache(tmp_path), lookups_per_audit=2)
-    assert vt.check(["a.com", "b.com", "c.com"]) == {"a.com": "malicious", "b.com": "malicious"}
+    assert vt.check(["a.com", "b.com", "c.com"]).verdicts == {"a.com": "malicious", "b.com": "malicious"}
     assert len(calls) == 2
-    assert vt.check(["a.com"]) == {"a.com": "malicious"} and len(calls) == 2  # served from cache
+    assert vt.check(["a.com"]).verdicts == {"a.com": "malicious"} and len(calls) == 2  # served from cache
 
 
-def test_safe_browsing_parses_matches(tmp_path):
+def test_safe_browsing_checks_domain_roots_and_code_urls(tmp_path):
+    sent = []
+
     def handler(request):
-        return httpx.Response(200, json={"matches": [{"threatType": "SOCIAL_ENGINEERING",
-                                                      "threat": {"url": "http://phish.com/"}}]})
+        entries = [e["url"] for e in __import__("json").loads(request.content)["threatInfo"]["threatEntries"]]
+        sent.extend(entries)
+        return httpx.Response(200, json={"matches": [
+            {"threatType": "SOCIAL_ENGINEERING", "threat": {"url": "http://phish.com/"}},
+            {"threatType": "MALWARE", "threat": {"url": "https://files.host.com/s/payload.js"}}]})
 
     sb = SafeBrowsing("key", httpx.Client(transport=httpx.MockTransport(handler)), IntelCache(tmp_path))
-    assert sb.check(["phish.com", "fine.com"]) == {"phish.com": "malicious", "fine.com": "clean"}
+    result = sb.check(["phish.com", "host.com", "fine.com"], {"host.com": ["https://files.host.com/s/payload.js"]})
+    assert result.verdicts == {"phish.com": "malicious", "host.com": "malicious", "fine.com": "clean"}
+    assert "https://files.host.com/s/payload.js" in sent and result.error is None
+
+
+def test_safe_browsing_reports_a_bad_key_instead_of_saying_clean(tmp_path):
+    def handler(request):
+        return httpx.Response(400, json={"error": {"code": 400, "message": "API key not valid."}})
+
+    sb = SafeBrowsing("bad", httpx.Client(transport=httpx.MockTransport(handler)), IntelCache(tmp_path))
+    result = sb.check(["a.com"])
+    assert result.verdicts == {} and result.error == "HTTP 400 API key not valid."
+
+
+def test_provider_failure_becomes_a_warning(tmp_path):
+    def handler(request):
+        if "safebrowsing" in request.url.host:
+            return httpx.Response(403, json={"error": {"message": "quota exceeded"}})
+        return httpx.Response(404)
+
+    (tmp_path / "good.txt").write_text("", encoding="utf-8")
+    cfg = RiskSettings(intel_cache_dir=tmp_path / "c", offline=False, known_good_file=tmp_path / "good.txt",
+                       blocklist_file=tmp_path / "none.txt", rdap_bootstrap_url="", safe_browsing_key="k",
+                       virustotal_key="")
+    result = IntelChecker(cfg, httpx.Client(transport=httpx.MockTransport(handler))).assess([ep("a.com")], now=NOW)
+    assert any("'safe_browsing' failed: HTTP 403 quota exceeded" in w for w in result.warnings)
+    assert result.domains[0].reputation == "unknown"

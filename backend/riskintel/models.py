@@ -35,6 +35,11 @@ class Endpoint(BaseModel):
     file: str | None = Field(default=None, description="First file it appears in")
     line: int | None = None
     occurrences: int = 1
+    listed_only: bool = Field(
+        default=False,
+        description="Appears only inside large domain lists (e.g. an ad blocker's filter lists) and receives "
+                    "no data: an entry in a list, not a server the extension talks to. Not checked or scored.",
+    )
 
 
 class DomainIntel(BaseModel):
@@ -89,6 +94,47 @@ class ScoredReport(BaseModel):
     domains: list[DomainIntel] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     scoring_version: str
+    engine_version: str = Field(default="", description="riskintel version that produced this report")
+    scored_at: datetime | None = None
+
+
+class WatchEntry(BaseModel):
+    """An extension that is re-scanned regularly."""
+
+    extension_id: str
+    name: str | None = None
+    added_at: datetime
+    last_checked: datetime | None = None
+    last_version: str | None = None
+    last_score: int | None = None
+    last_level: RiskLevel | None = None
+    last_error: str | None = None
+    removed_from_store: bool = False
+
+
+class ScanItem(BaseModel):
+    extension_id: str
+    status: str = Field(default="queued", description="queued | running | done | error")
+    name: str | None = None
+    version: str | None = None
+    score: int | None = None
+    level: RiskLevel | None = None
+    new_version: bool = Field(default=False, description="A version not seen before was analysed")
+    alert_id: str | None = Field(default=None, description="Set when this scan raised an alert")
+    error: str | None = None
+    finished_at: datetime | None = None
+
+
+class ScanJob(BaseModel):
+    """A background scan of one or more extensions. Poll it until status is 'done'."""
+
+    job_id: str
+    created_at: datetime
+    trigger: str = Field(description="request | schedule")
+    status: str = Field(description="queued | running | done")
+    total: int
+    finished: int = 0
+    items: list[ScanItem]
 
 
 class AlertLevel(str, Enum):
@@ -125,3 +171,17 @@ class VersionDiff(BaseModel):
     old_score: int | None = None
     new_score: int | None = None
     score_change: int | None = None
+
+
+class Alert(BaseModel):
+    """Something the user should be told about a watched extension."""
+
+    alert_id: str
+    created_at: datetime
+    extension_id: str
+    name: str
+    kind: str = Field(description="update (a riskier new version) | removed (taken off the Web Store)")
+    level: AlertLevel
+    from_version: str | None = None
+    to_version: str | None = None
+    summary: list[str]
