@@ -51,6 +51,18 @@ class ScoreItem(BaseModel):
     severity: str
     confidence: str
     points: float
+    note: str = Field(default="", description="How the points were computed, e.g. 'critical 50 x confirmed 1.0'")
+
+
+class ScoreResult(BaseModel):
+    """Output of the scorer, independent of where the findings came from."""
+
+    score: int = Field(ge=0, le=100)
+    level: RiskLevel
+    raw_points: float = Field(description="Sum of the breakdown before capping at 100")
+    breakdown: list[ScoreItem]
+    warnings: list[str] = Field(default_factory=list)
+    scoring_version: str
 
 
 class ScoredReport(BaseModel):
