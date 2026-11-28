@@ -74,10 +74,14 @@ class ScoreResult(BaseModel):
 
 
 class ScoredReport(BaseModel):
-    report: ExtensionReport = Field(description="The backend's analysis, unchanged")
+    report: ExtensionReport = Field(
+        description="The backend's analysis; findings listed in `reviewed` have been corrected (see riskintel/review.py)"
+    )
     score: int = Field(ge=0, le=100)
     level: RiskLevel
+    raw_points: float = Field(description="Sum of the breakdown before capping at 100")
     breakdown: list[ScoreItem] = Field(description="Largest contribution first")
+    reviewed: list[str] = Field(default_factory=list, description="Corrections made to backend findings, and why")
     intel_findings: list[Finding] = Field(
         default_factory=list, description="Findings added by threat intelligence (e.g. a newly registered domain)"
     )

@@ -110,8 +110,12 @@ def extract_endpoints(files: Mapping[str, bytes], findings: list[Finding] = ()) 
     return endpoints
 
 
-def normalize_host(raw: str | None) -> str | None:
-    """Lower-case host without port/wildcard, or None if it is not a real network host."""
+def normalize_host(raw: str | None, drop_noise: bool = True) -> str | None:
+    """Lower-case host without port/wildcard, or None if it is not a real network host.
+
+    drop_noise=False keeps namespace/example domains: use it to ask only
+    "is this syntactically a network host?".
+    """
     if not raw:
         return None
     host = raw.strip().lower().rstrip(".")
@@ -127,7 +131,7 @@ def normalize_host(raw: str | None) -> str | None:
         return None  # single words such as "extensions" (from chrome://extensions) are not hosts
     if not labels[-1].isalpha() or len(labels[-1]) < 2:
         return None  # last label must be a real top-level domain such as "com"
-    if any(host == d or host.endswith("." + d) for d in NOISE_DOMAINS):
+    if drop_noise and any(host == d or host.endswith("." + d) for d in NOISE_DOMAINS):
         return None
     return host
 

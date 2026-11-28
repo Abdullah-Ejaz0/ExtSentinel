@@ -8,8 +8,10 @@ changes something, this is the only file that has to be updated.
 from __future__ import annotations
 
 from extsentinel import __version__ as analyzer_version
+from extsentinel.api import _http_error, _run
 from extsentinel.api import app as analysis_app
 from extsentinel.api import auditor as _auditor
+from extsentinel.fetcher import InvalidExtensionId, validate_extension_id
 from extsentinel.models import (
     Category,
     Confidence,
@@ -28,21 +30,40 @@ __all__ = [
     "ExtensionPackage",
     "ExtensionReport",
     "Finding",
+    "InvalidExtensionId",
     "Severity",
     "analysis_app",
     "analyzer_version",
     "audit",
+    "audit_upload",
     "data_dir",
+    "http_error",
     "is_all_hosts",
     "load_package",
     "load_report",
+    "max_upload_bytes",
+    "run_in_worker",
+    "validate_extension_id",
     "versions",
 ]
+
+# The backend's own helpers, so our routes behave exactly like its routes:
+http_error = _http_error  # backend exception -> HTTPException with the right status code
+run_in_worker = _run  # run blocking analysis in the backend's thread pool (shared CPU limit)
 
 
 def audit(ext_id: str, force: bool = False, mode: str = "dataflow") -> ExtensionReport:
     """Analyse a Chrome Web Store extension; the backend caches recent results."""
     return _auditor.audit_webstore(ext_id, force, mode)
+
+
+def audit_upload(data: bytes, mode: str = "dataflow") -> ExtensionReport:
+    """Analyse an uploaded .crx/.zip (e.g. our own test extensions). Stored as local-<hash>."""
+    return _auditor.audit_upload(data, mode)
+
+
+def max_upload_bytes() -> int:
+    return _auditor.cfg.max_download_bytes
 
 
 def versions(ext_id: str) -> list[str]:

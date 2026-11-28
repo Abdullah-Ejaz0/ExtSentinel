@@ -1,26 +1,14 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-
-from riskintel.core import Category, Confidence, ExtensionReport, Finding, Severity
+from riskintel.core import Category, Severity
 from riskintel.diff import Snapshot, diff_versions
 from riskintel.models import AlertLevel, Endpoint
 
-
-def report(version, permissions=(), hosts=(), optional=(), findings=()) -> ExtensionReport:
-    return ExtensionReport.model_validate({
-        "extension_id": "a" * 32, "name": "Helper", "version": version, "manifest_version": 3,
-        "source": "webstore", "package_sha256": "0" * 64, "analyzed_at": datetime(2026, 11, 1, tzinfo=timezone.utc),
-        "analyzer_version": "0.1.0", "mode": "dataflow", "findings": list(findings),
-        "coverage": {"parser": "tree-sitter", "js_files": 1, "parsed_files": 1, "fallback_files": [],
-                     "obfuscated_files": [], "library_files": []},
-        "permissions": list(permissions), "host_permissions": list(hosts),
-        "optional_permissions": list(optional), "files": [],
-    })
+from .helpers import make_finding, make_report as report
 
 
-def finding(rule, title, sev=Severity.MEDIUM, cat=Category.EXFILTRATION) -> Finding:
-    return Finding(rule_id=rule, category=cat, severity=sev, confidence=Confidence.CONFIRMED, title=title, description="")
+def finding(rule, title, sev=Severity.MEDIUM, cat=Category.EXFILTRATION):
+    return make_finding(rule, title, sev, cat)
 
 
 def ep(host, receives=()) -> Endpoint:
