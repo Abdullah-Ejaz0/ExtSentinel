@@ -26,6 +26,9 @@ src/lib/listing.js     counting, sorting and filtering the list (pure)
 src/lib/report-view.js grouping and wording for the report page (pure)
 src/lib/badge.js       score badge, report links
 src/lib/format.js      display helpers (level labels, "5 min ago")
+src/lib/alerts.js      collect alerts from the backend, notifications, toolbar badge
+src/lib/settings.js    settings (backend address on this computer only, notifications, auto-scan)
+src/options/           settings page
 src/popup/             summary: counts per level, riskiest three, Scan now
 src/dashboard/         every extension with score and top reasons; search, filters, sort
 src/report/            one extension: why this score, findings with evidence, network, permissions, history
@@ -43,11 +46,23 @@ tests/                 automated checks
   hostile extensions. Build the DOM with `lib/dom.js` (`textContent`); never `innerHTML`.
 * No inline or remote scripts (`script-src 'self'`), no `eval`.
 * Minimal permissions: `management` (list extensions), `storage`, `alarms`, `notifications`,
-  and the local backend only. ExtSentinel never injects into web pages.
+  and the local backend only (`localhost`/`127.0.0.1`, any port; the settings page refuses other
+  addresses because the list of extensions must not leave the computer). ExtSentinel never injects
+  into web pages, and URLs from audited extensions are never made clickable.
 
 `tests/structure.test.js` enforces all three.
 
+## Alerts
+
+When Chrome updates an extension, ExtSentinel scans it at once; the backend compares the new
+version with the previous one and raises an alert if it is riskier (or if an extension disappears
+from the Web Store). Alerts are collected after every scan and every 30 minutes, shown as a Chrome
+notification, a red number on the toolbar icon, and a list on the dashboard. Only alerts about
+installed extensions are shown, and the first check after installing does not notify old alerts.
+
 ## Tests
+
+See [TESTING.md](TESTING.md) for the manual checklist.
 
 ```bash
 npm test               # unit + structure/security checks (Node 20+, no dependencies)

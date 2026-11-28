@@ -1,6 +1,7 @@
 // Dashboard: every installed extension with its risk, search/filter/sort, scanning.
 
 import { health } from "../lib/api.js";
+import { ALERTS_KEY, alertTitle, checkAlerts, loadAlerts, markRead } from "../lib/alerts.js";
 import { openPage, reportUrl, scoreBadge } from "../lib/badge.js";
 import { clear, el } from "../lib/dom.js";
 import { formatTime, LEVEL_LABELS } from "../lib/format.js";
@@ -21,7 +22,8 @@ const syncNode = $("sync-status");
 const scanButton = $("scan-now");
 const scanStatusNode = $("scan-status");
 
-const state = { installed: null, results: {}, scan: null, prefs: loadPrefs() };
+const state = { installed: null, results: {}, scan: null, alerts: null, prefs: loadPrefs() };
+const MAX_EARLIER_ALERTS = 20;
 let pollTimer = null;
 
 // ------------------------------------------------------------------ preferences (per browser, best effort)
@@ -129,6 +131,36 @@ function riskCell(ext, result) {
   return el("div", { className: "ext-risk muted" }, "Not scanned yet");
 }
 
+// ------------------------------------------------------------------ alerts
+function renderAlerts() {
+  const items = state.alerts?.items ?? [];
+  const unread = items.filter((a) => !a.read);
+  const earlier = items.filter((a) => a.read).slice(0, MAX_EARLIER_ALERTS);
+  clear($("alert-list")).append(...unread.map(alertItem));
+  clear($("earlier-list")).append(...earlier.map(alertItem));
+  $("alerts-section").hidden = items.length === 0;
+  $("alert-list").hidden = unread.length === 0;
+  $("mark-all-read").hidden = unread.length === 0;
+  $("earlier-alerts").hidden = earlier.length === 0;
+  $("alerts-title").textContent = unread.length ? `Alerts (${unread.length} new)` : "Alerts";
+}
+
+function alertItem(alert) {
+  const open = el("button", { className: "button", type: "button" }, "Open report");
+  open.addEventListener("click", async () => {
+    await markRead([alert.alert_id]);
+    await openPage(reportUrl(alert.extension_id));
+  });
+  const dismiss = !alert.read && el("button", { className: "button", type: "button" }, "Dismiss");
+  if (dismiss) dismiss.addEventListener("click", () => markRead([alert.alert_id]));
+  return el("li", { className: `alert alert-${alert.level}${alert.read ? " read" : ""}`, dataset: { alert: alert.alert_id } },
+    el("div", { className: "alert-head" },
+      el("span", { className: "alert-title" }, alertTitle(alert)),
+      el("span", { className: "muted small" }, formatTime(alert.created_at))),
+    el("ul", {}, ...alert.summary.map((line) => el("li", {}, line))),
+    el("div", { className: "alert-actions" }, alert.kind === "update" ? open : null, dismiss));
+}
+
 // ------------------------------------------------------------------ controls
 function setupControls() {
   const filters = $("filters");
@@ -153,6 +185,8 @@ function setupControls() {
 
   $("search").addEventListener("input", (e) => { state.prefs.query = e.target.value; render(); });
   scanButton.addEventListener("click", scanNow);
+  $("mark-all-read").addEventListener("click", () => markRead("all"));
+  $("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 }
 
 // ------------------------------------------------------------------ scanning
@@ -183,12 +217,17 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (changes[INSTALLED_KEY]) state.installed = changes[INSTALLED_KEY].newValue;
   if (changes[RESULTS_KEY]) state.results = changes[RESULTS_KEY].newValue ?? {};
   if (changes[SCAN_KEY]) { state.scan = changes[SCAN_KEY].newValue; followScan(); }
+  if (changes[ALERTS_KEY]) { state.alerts = changes[ALERTS_KEY].newValue; renderAlerts(); }
   if (changes[INSTALLED_KEY] || changes[RESULTS_KEY] || changes[SCAN_KEY]) render();
 });
 
 setupControls();
 showBackendStatus($("backend-status"), health);
-[state.installed, state.results, state.scan] = await Promise.all([loadInstalled(), loadResults(), loadScan()]);
+[state.installed, state.results, state.scan, state.alerts] =
+  await Promise.all([loadInstalled(), loadResults(), loadScan(), loadAlerts()]);
 render();
+renderAlerts();
 followScan();
-refreshInstalled().catch((err) => { summaryNode.textContent = `Could not read your extensions: ${err.message}`; });
+refreshInstalled()
+  .then(({ extensions }) => checkAlerts({ installedIds: new Set(extensions.map((e) => e.id)) }))
+  .catch((err) => { summaryNode.textContent = `Could not read your extensions or alerts: ${err.message}`; });

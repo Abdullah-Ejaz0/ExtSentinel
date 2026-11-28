@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ExtSentinel settings</title>
+  <link rel="icon" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="content">
+    <header class="brand">
+      <img src="../../icons/icon48.png" alt="" width="28" height="28">
+      <h1>ExtSentinel settings</h1>
+    </header>
+
+    <form id="settings-form" novalidate>
+      <section aria-labelledby="backend-title">
+        <h2 id="backend-title">Backend</h2>
+        <label for="backend-url">Address of the ExtSentinel backend on this computer</label>
+        <div class="row">
+          <input id="backend-url" class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" required>
+          <button id="test-connection" class="button" type="button">Test connection</button>
+        </div>
+        <p id="backend-result" class="muted small" role="status"></p>
+        <p class="muted small">ExtSentinel sends only the IDs of your Web Store extensions, and only to this address.
+          The backend then downloads those extensions from the Chrome Web Store to analyse them.</p>
+      </section>
+
+      <section aria-labelledby="behaviour-title">
+        <h2 id="behaviour-title">Behaviour</h2>
+        <label class="toggle"><input id="notifications" type="checkbox"> Show a notification when an extension becomes riskier or is removed from the Web Store</label>
+        <label class="toggle"><input id="auto-scan" type="checkbox"> Scan new and updated extensions automatically</label>
+      </section>
+
+      <div class="row">
+        <button class="button primary" type="submit">Save</button>
+        <span id="save-result" class="small" role="status"></span>
+      </div>
+    </form>
+
+    <section aria-labelledby="data-title">
+      <h2 id="data-title">Data in this browser</h2>
+      <p class="muted small">Scores, alerts and scan progress are kept in this browser so pages open quickly.
+        Deleting them does not affect the backend; the next scan fills them again.</p>
+      <button id="clear-data" class="button" type="button">Delete stored results and alerts</button>
+      <span id="clear-result" class="small" role="status"></span>
+    </section>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

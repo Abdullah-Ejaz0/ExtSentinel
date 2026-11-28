@@ -15,6 +15,12 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { summarize } from "../../src/lib/listing.js";
+
+// Note: a "fresh" profile is not empty. Chrome adds default extensions, and other software on
+// the computer (e.g. antivirus) can register extensions for every profile. Checks below must not
+// assume that only the test fixture is installed.
+
 const EXTENSION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FIXTURE_DIR = join(EXTENSION_DIR, "tests", "fixtures", "unpacked-sample");
 const BACKEND = "http://localhost:8000";
@@ -79,12 +85,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function waitFor(fn, what, timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs;
+  let lastError = null;
   while (Date.now() < deadline) {
-    const value = await fn();
-    if (value) return value;
+    try {
+      const value = await fn();
+      if (value) return value;
+    } catch (err) {
+      lastError = err; // e.g. the page is still about:blank: try again
+    }
     await sleep(200);
   }
-  throw new Error(`timed out waiting for ${what}`);
+  throw new Error(`timed out waiting for ${what}${lastError ? ` (last error: ${lastError.message})` : ""}`);
 }
 
 // Optional: SCREENSHOT_DIR=<folder> saves a PNG of each page (for checking the layout by eye).
@@ -158,30 +169,32 @@ async function main() {
         const count = await waitFor(() => tab.evaluate(
           "(t => t.startsWith('Reading') ? null : t)(document.getElementById('extension-count').textContent)"),
         "the extension count");
-        check("popup counts installed extensions", count === "1 extension installed, 0 from the Web Store", count);
+        check("popup counts installed extensions", /^\d+ extensions? installed, \d+ from the Web Store/.test(count), count);
       } else {
         const rows = await waitFor(() => tab.evaluate(`(() => {
           const rows = [...document.querySelectorAll('.ext-row')];
           return rows.length ? rows.map(r => ({ id: r.dataset.id, name: r.querySelector('.ext-name').textContent,
             bold: r.querySelector('b') !== null, tags: [...r.querySelectorAll('.tag')].map(t => t.textContent),
             note: r.querySelector('.ext-note')?.textContent ?? '' })) : null; })()`), "the extension list");
-        check("dashboard lists the other extension, not ExtSentinel itself",
-          rows.length === 1 && rows[0].id === fixtureId, rows.map((r) => r.name).join(", "));
-        check("an unpacked extension is labelled and explained", rows[0].tags.includes("Unpacked")
-          && /developer mode/.test(rows[0].note), rows[0].tags.join(","));
+        const fixture = rows.find((r) => r.id === fixtureId);
+        check("dashboard lists the other extensions, not ExtSentinel itself",
+          Boolean(fixture) && !rows.some((r) => r.id === id), rows.map((r) => r.name).join(", "));
+        check("an unpacked extension is labelled and explained", fixture.tags.includes("Unpacked")
+          && /developer mode/.test(fixture.note), fixture.tags.join(","));
         check("HTML in an extension name is shown as text, not rendered",
-          rows[0].name.includes("<b>not bold</b>") && !rows[0].bold, rows[0].name);
+          fixture.name.includes("<b>not bold</b>") && !fixture.bold, fixture.name);
 
-        // A real background scan from inside the extension.
-        const started = await tab.evaluate(`import(chrome.runtime.getURL("src/lib/scans.js"))
-          .then(m => m.startScan(["${DARK_READER}"]).then(s => s.status))`);
+        // A real background scan from inside the extension. requestScan queues it if an
+        // automatic scan of the profile's other extensions is already running.
+        await tab.evaluate(`import(chrome.runtime.getURL("src/lib/scans.js")).then(m => m.requestScan(["${DARK_READER}"]))`);
         const result = await waitFor(() => tab.evaluate(`chrome.storage.local.get("results")
-          .then(r => r.results?.["${DARK_READER}"] ?? null)`), "the scan result", 120000);
+          .then(r => r.results?.["${DARK_READER}"] ?? null)`), "the scan result", 240000);
         check("a background scan runs from the extension and stores the result",
-          started === "running" && result.status === "done" && Number.isInteger(result.score),
+          result.status === "done" && Number.isInteger(result.score),
           `score ${result.score} (${result.level}), version ${result.version}`);
-        const alarmGone = await waitFor(() => tab.evaluate(`chrome.storage.local.get("scan")
-          .then(s => s.scan.status === "done" && chrome.alarms.get("scan-poll").then(a => !a))`), "the scan to finish");
+        const alarmGone = await waitFor(() => tab.evaluate(`chrome.storage.local.get(["scan", "scanPending"])
+          .then(s => s.scan.status === "done" && !s.scanPending && chrome.alarms.get("scan-poll").then(a => !a))`),
+        "all scans to finish", 240000);
         check("the polling alarm is removed when the scan is done", alarmGone);
 
         // Show that result for an installed Web Store extension (the test profile has none, so fake the list).
@@ -201,22 +214,29 @@ async function main() {
         const all = await visible(`document.querySelector('[data-filter="all"]').click()`);
         const searched = await visible(`const s = document.getElementById('search'); s.value = 'dark';
           s.dispatchEvent(new Event('input'))`);
-        check("filter and search change the list", (result.level === "medium" ? attention.length === 0 : true)
-          && all.length === 1 && searched.length === 1, `attention ${attention.length}, all ${all.length}, search ${searched.length}`);
+        check("filter and search change the list", (result.level === "medium" ? !attention.includes(DARK_READER) : true)
+          && all.length === 1 && searched.length === 1 && searched[0] === DARK_READER,
+          `attention ${attention.length}, all ${all.length}, search ${searched.join(",")}`);
         await visible(`const s = document.getElementById('search'); s.value = ''; s.dispatchEvent(new Event('input'))`);
         await snap(cdp, tab, "dashboard");
         scanned = result;
       }
       await cdp.send("Target.closeTarget", { targetId: tab.targetId });
     }
-    // Popup summary, now that one Web Store extension has a score.
+    // Popup summary: what it shows must match what is stored (computed with the same summarize()).
     const popup = await openPage(cdp, `chrome-extension://${id}/src/popup/popup.html`);
-    const summary = await waitFor(() => popup.evaluate(`(() => {
-      const riskiest = [...document.querySelectorAll('#riskiest .ext-name')].map(n => n.textContent);
-      return riskiest.length ? { riskiest, counts: [...document.querySelectorAll('#level-counts li')].map(li => li.textContent),
-        scanLabel: document.getElementById('scan-now').textContent } : null; })()`), "the popup summary");
-    check("popup shows level counts and the riskiest extension", summary.riskiest[0] === "Dark Reader"
-      && summary.counts.length === 5 && summary.counts.some((c) => c.startsWith("1")), summary.counts.join(" "));
+    await waitFor(() => popup.evaluate("!document.getElementById('extension-count').textContent.startsWith('Reading')"), "the popup");
+    await sleep(1500); // let the popup's own refresh of the installed list settle
+    const shown = await popup.evaluate(`({
+      riskiest: [...document.querySelectorAll('#riskiest .ext-name')].map(n => n.textContent),
+      counts: [...document.querySelectorAll('#level-counts li strong')].map(s => Number(s.textContent)) })`);
+    const stored = await popup.evaluate("chrome.storage.local.get(['results', 'installed'])");
+    const expected = summarize(stored.installed.extensions, stored.results ?? {});
+    const expectedCounts = ["critical", "high", "medium", "low", "safe"].map((l) => expected.counts[l]);
+    check("popup level counts and riskiest list match the stored results",
+      JSON.stringify(shown.counts) === JSON.stringify(expectedCounts)
+      && JSON.stringify(shown.riskiest) === JSON.stringify(expected.riskiest.map((r) => r.ext.name)),
+      `counts ${shown.counts.join("/")}, riskiest ${shown.riskiest.join(", ") || "none"}`);
     await snap(cdp, popup, "popup", 360);
     await cdp.send("Target.closeTarget", { targetId: popup.targetId });
 
@@ -246,6 +266,63 @@ async function main() {
     await report.evaluate("document.querySelector('#findings details')?.setAttribute('open', '')");
     await snap(cdp, report, "report");
     await cdp.send("Target.closeTarget", { targetId: report.targetId });
+
+    // Settings page: a non-local backend is refused, a local one is saved.
+    const options = await openPage(cdp, `chrome-extension://${id}/src/options/options.html`);
+    await waitFor(() => options.evaluate("document.getElementById('backend-url').value"), "the settings page");
+    const submit = (value) => options.evaluate(`(async () => {
+      document.getElementById('backend-url').value = ${JSON.stringify(value)};
+      document.getElementById('settings-form').requestSubmit();
+      await new Promise(r => setTimeout(r, 300));
+      return document.getElementById('save-result').textContent; })()`);
+    const refused = await submit("http://example.com:8000");
+    const accepted = await submit("http://127.0.0.1:8000/");
+    const savedUrl = await options.evaluate("chrome.storage.local.get('settings').then(s => s.settings.backendUrl)");
+    check("settings refuse a backend off this computer and save a local one",
+      /this computer/.test(refused) && accepted === "Saved." && savedUrl === "http://127.0.0.1:8000", `${refused} / ${accepted}`);
+    const connection = await options.evaluate(`(async () => { document.getElementById('test-connection').click();
+      for (let i = 0; i < 50; i++) { const t = document.getElementById('backend-result').textContent;
+        if (t.startsWith('Connected') || (t && !t.startsWith('Connecting'))) return t; await new Promise(r => setTimeout(r, 100)); }
+      return 'timeout'; })()`);
+    check("Test connection reaches the backend at the saved address", connection.startsWith("Connected"), connection);
+    await snap(cdp, options, "settings", 760);
+    await cdp.send("Target.closeTarget", { targetId: options.targetId });
+
+    // Alerts: notification, toolbar badge, dashboard list (alerts come from a fake backend answer here;
+    // the backend side that creates real alerts is covered by the Python tests).
+    const dash = await openPage(cdp, `chrome-extension://${id}/src/dashboard/dashboard.html`);
+    await waitFor(() => dash.evaluate("document.querySelectorAll('.ext-row').length > 0"), "the dashboard");
+    const alertFlow = await dash.evaluate(`(async () => {
+      const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+      for (let i = 0; i < 50 && !(await chrome.storage.local.get('alerts')).alerts?.initialized; i++) await sleep(100);
+      await chrome.storage.local.remove('alerts'); // start clean after the dashboard's own check
+      const m = await import(chrome.runtime.getURL("src/lib/alerts.js"));
+      const make = (id, at) => ({ alert_id: id, extension_id: "${DARK_READER}", created_at: at, name: "Dark Reader",
+        kind: "update", level: "high", from_version: "4.9.135", to_version: "4.9.136",
+        summary: ["Can now read and change your data on all websites", "<img src=x onerror=alert(1)> as text"] });
+      const first = [make("t1", "2026-11-29T10:00:00Z")];
+      await m.checkAlerts({ api: { getAlerts: async () => first }, settings: { notifications: true } });
+      const before = Object.keys(await chrome.notifications.getAll());
+      await m.checkAlerts({ api: { getAlerts: async () => [make("t2", "2026-11-29T11:00:00Z")] }, settings: { notifications: true } });
+      await new Promise(r => setTimeout(r, 300));
+      const notes = Object.keys(await chrome.notifications.getAll());
+      const badge = await chrome.action.getBadgeText({});
+      const items = [...document.querySelectorAll('#alert-list .alert')].map(a => a.dataset.alert);
+      const injected = document.querySelectorAll('#alert-list img').length;
+      document.getElementById('mark-all-read').click();
+      await new Promise(r => setTimeout(r, 300));
+      return { before, notes, badge, items, injected, badgeAfter: await chrome.action.getBadgeText({}),
+        unreadAfter: document.querySelectorAll('#alert-list .alert').length,
+        earlier: document.querySelectorAll('#earlier-list .alert').length };
+    })()`);
+    check("first alert check lists old alerts without notifying", alertFlow.before.length === 0, `${alertFlow.before.length} notifications`);
+    check("a new alert shows a Chrome notification", alertFlow.notes.includes(`alert:${DARK_READER}:t2`), alertFlow.notes.join(","));
+    check("the toolbar badge counts unread alerts", alertFlow.badge === "2", `badge "${alertFlow.badge}"`);
+    check("the dashboard lists alerts, with their text shown as text", alertFlow.items.length === 2 && alertFlow.injected === 0,
+      `${alertFlow.items.length} alerts, ${alertFlow.injected} injected elements`);
+    check("Mark all as read clears the badge and moves alerts to Earlier", alertFlow.badgeAfter === ""
+      && alertFlow.unreadAfter === 0 && alertFlow.earlier === 2, `badge "${alertFlow.badgeAfter}", earlier ${alertFlow.earlier}`);
+    await cdp.send("Target.closeTarget", { targetId: dash.targetId });
 
     check("no script errors in the extension pages", errors.length === 0, errors.join(" | "));
   } finally {

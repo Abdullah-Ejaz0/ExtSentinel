@@ -2,7 +2,8 @@
 // Every call either returns parsed JSON or throws an ApiError with a message
 // that can be shown to the user as it is.
 
-import { DEFAULT_BACKEND_URL, REQUEST_TIMEOUT_MS } from "./config.js";
+import { REQUEST_TIMEOUT_MS } from "./config.js";
+import { loadSettings } from "./settings.js";
 
 export class ApiError extends Error {
   constructor(message, { status = null, offline = false } = {}) {
@@ -13,7 +14,8 @@ export class ApiError extends Error {
   }
 }
 
-export async function request(path, { method = "GET", body, baseUrl = DEFAULT_BACKEND_URL, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+export async function request(path, { method = "GET", body, baseUrl, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  baseUrl ??= (await loadSettings()).backendUrl;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   let response;
@@ -71,6 +73,12 @@ export function getScored(extensionId, { force = false, ...options } = {}) {
 /** What changed between the latest audited version and the one before it (404 if only one). */
 export function getDiff(extensionId, options) {
   return request(`/api/extensions/${encodeURIComponent(extensionId)}/diff`, { timeoutMs: 5 * 60 * 1000, ...options });
+}
+
+/** Alerts raised by the backend (riskier update, removal from the Web Store), oldest first. */
+export function getAlerts(since, options) {
+  const query = since ? `?since=${encodeURIComponent(since)}` : "";
+  return request(`/api/alerts${query}`, options);
 }
 
 /** Make the backend's watchlist exactly these extension IDs (the auditable installed ones). */

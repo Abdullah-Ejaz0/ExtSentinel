@@ -30,7 +30,8 @@ test("manifest is Manifest V3 with the expected entry points", () => {
 test("permissions stay minimal (a change here must be deliberate)", () => {
   assert.deepEqual([...manifest.permissions].sort(), ["alarms", "management", "notifications", "storage"]);
   for (const host of manifest.host_permissions) {
-    assert.match(host, /^http:\/\/(localhost|127\.0\.0\.1):8000\/\*$/, `unexpected host permission ${host}`);
+    // only the backend on this computer (any port): the list of extensions must not leave the machine
+    assert.match(host, /^http:\/\/(localhost|127\.0\.0\.1)\/\*$/, `unexpected host permission ${host}`);
   }
   assert.equal(manifest.content_scripts, undefined, "ExtSentinel must not inject into web pages");
 });
@@ -45,6 +46,7 @@ test("every file the manifest names exists", () => {
   const paths = [
     manifest.background.service_worker,
     manifest.action.default_popup,
+    manifest.options_ui.page,
     ...Object.values(manifest.icons),
     ...Object.values(manifest.action.default_icon),
   ];

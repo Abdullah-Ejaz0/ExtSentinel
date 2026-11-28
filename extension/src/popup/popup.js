@@ -1,6 +1,7 @@
 // Toolbar popup: a quick summary, the riskiest extensions, and a scan button.
 
 import { health } from "../lib/api.js";
+import { ALERTS_KEY, alertTitle, loadAlerts } from "../lib/alerts.js";
 import { openPage, reportUrl, scoreBadge } from "../lib/badge.js";
 import { clear, el } from "../lib/dom.js";
 import { LEVEL_LABELS } from "../lib/format.js";
@@ -17,10 +18,21 @@ const riskiestNode = document.getElementById("riskiest");
 const scanButton = document.getElementById("scan-now");
 const scanStatusNode = document.getElementById("scan-status");
 
-const state = { installed: null, results: {}, scan: null };
+const state = { installed: null, results: {}, scan: null, alerts: null };
 let pollTimer = null;
+const banner = document.getElementById("alert-banner");
+const DASHBOARD = () => chrome.runtime.getURL("src/dashboard/dashboard.html");
+
+function renderAlertBanner() {
+  const unread = (state.alerts?.items ?? []).filter((a) => !a.read);
+  banner.hidden = unread.length === 0;
+  if (!unread.length) return;
+  clear(banner).append(el("strong", {}, unread.length === 1 ? "1 new alert" : `${unread.length} new alerts`),
+    el("div", { className: "small" }, alertTitle(unread[0])));
+}
 
 function render() {
+  renderAlertBanner();
   const extensions = state.installed?.extensions;
   if (!extensions) return;
   const s = summarize(extensions, state.results);
@@ -66,12 +78,15 @@ scanButton.addEventListener("click", async () => {
 });
 
 document.getElementById("open-dashboard").addEventListener("click", async () => {
-  await openPage(chrome.runtime.getURL("src/dashboard/dashboard.html"));
+  await openPage(DASHBOARD());
   window.close();
 });
+banner.addEventListener("click", async () => { await openPage(DASHBOARD()); window.close(); });
+document.getElementById("open-settings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== "local") return;
+  if (changes[ALERTS_KEY]) state.alerts = changes[ALERTS_KEY].newValue;
   if (changes[INSTALLED_KEY]) state.installed = changes[INSTALLED_KEY].newValue;
   if (changes[RESULTS_KEY]) state.results = changes[RESULTS_KEY].newValue ?? {};
   if (changes[SCAN_KEY]) { state.scan = changes[SCAN_KEY].newValue; followScan(); }
@@ -79,7 +94,8 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 showBackendStatus(document.getElementById("backend-status"), health);
-[state.installed, state.results, state.scan] = await Promise.all([loadInstalled(), loadResults(), loadScan()]);
+[state.installed, state.results, state.scan, state.alerts] =
+  await Promise.all([loadInstalled(), loadResults(), loadScan(), loadAlerts()]);
 render();
 followScan();
 refreshInstalled().catch((err) => { countNode.textContent = err.message; });

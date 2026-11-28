@@ -14,9 +14,24 @@
       <img src="../../icons/icon48.png" alt="" width="28" height="28">
       <h1>ExtSentinel</h1>
     </div>
-    <p id="backend-status" class="status" role="status">Checking backend…</p>
+    <div class="topbar-side">
+      <p id="backend-status" class="status" role="status">Checking backend…</p>
+      <button id="open-settings" class="button" type="button">Settings</button>
+    </div>
   </header>
   <main class="content">
+    <section id="alerts-section" class="alerts" aria-labelledby="alerts-title" hidden>
+      <div class="section-head">
+        <h2 id="alerts-title">Alerts</h2>
+        <button id="mark-all-read" class="button" type="button">Mark all as read</button>
+      </div>
+      <ul id="alert-list" class="alert-list"></ul>
+      <details id="earlier-alerts" hidden>
+        <summary>Earlier alerts</summary>
+        <ul id="earlier-list" class="alert-list"></ul>
+      </details>
+    </section>
+
     <section aria-labelledby="extensions-title">
       <div class="section-head">
         <div>

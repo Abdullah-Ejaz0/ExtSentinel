@@ -54,6 +54,7 @@ h1, h2, h3 { margin: 0; line-height: 1.25; }
 code, pre { font-family: var(--mono); font-size: 12px; }
 
 .muted { color: var(--muted); }
+.small { font-size: 12px; }
 
 .button {
   border: 1px solid var(--border);

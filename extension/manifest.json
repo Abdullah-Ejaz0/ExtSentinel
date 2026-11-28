@@ -5,7 +5,11 @@
   "description": "Audits your installed extensions: a risk score with plain-language reasons, and alerts when an update makes one riskier.",
   "minimum_chrome_version": "120",
   "permissions": ["management", "storage", "alarms", "notifications"],
-  "host_permissions": ["http://localhost:8000/*", "http://127.0.0.1:8000/*"],
+  "host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "options_ui": {
+    "page": "src/options/options.html",
+    "open_in_tab": true
+  },
   "background": {
     "service_worker": "src/background.js",
     "type": "module"

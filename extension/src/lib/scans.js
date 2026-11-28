@@ -12,6 +12,7 @@ import * as defaultApi from "./api.js";
 
 export const SCAN_KEY = "scan";
 export const RESULTS_KEY = "results";
+export const PENDING_KEY = "scanPending"; // {ids: [...], force: bool} waiting for the running scan to end
 export const POLL_ALARM = "scan-poll";
 
 const deps = (o = {}) => ({
@@ -78,12 +79,37 @@ export async function pollScan(options = {}) {
   return next;
 }
 
+/**
+ * Like startScan, but if a scan is already running the IDs wait and are scanned right after it
+ * (e.g. an extension updated while a full scan runs). Call startPending() when a scan ends.
+ */
+export async function requestScan(ids, options = {}) {
+  const { storage } = deps(options);
+  if (!ids.length) return null;
+  if (isRunning(await loadScan(storage))) {
+    const pending = (await storage.get(PENDING_KEY))[PENDING_KEY] ?? { ids: [], force: false };
+    const next = { ids: [...new Set([...pending.ids, ...ids])], force: pending.force || Boolean(options.force) };
+    await storage.set({ [PENDING_KEY]: next });
+    return null;
+  }
+  return startScan(ids, options);
+}
+
+/** Start the waiting scan, if there is one and nothing is running. */
+export async function startPending(options = {}) {
+  const { storage } = deps(options);
+  const pending = (await storage.get(PENDING_KEY))[PENDING_KEY];
+  if (!pending?.ids.length || isRunning(await loadScan(storage))) return null;
+  await storage.remove(PENDING_KEY);
+  return startScan(pending.ids, { ...options, force: pending.force });
+}
+
 /** Start a scan of auditable extensions that have no result yet. */
 export async function scanMissing(extensions, options = {}) {
   const storage = deps(options).storage;
   const results = await loadResults(storage);
   const missing = extensions.filter((e) => e.auditable && !results[e.id]).map((e) => e.id);
-  return missing.length ? startScan(missing, options) : null;
+  return missing.length ? requestScan(missing, options) : null;
 }
 
 /** Keep the dashboard in step when a full report was fetched (e.g. "Re-scan" on the report page). */

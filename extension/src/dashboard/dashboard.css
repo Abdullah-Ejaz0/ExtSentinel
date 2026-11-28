@@ -9,6 +9,24 @@
   background: var(--surface);
 }
 .brand { display: flex; align-items: center; gap: 10px; }
+.topbar-side { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.topbar-side p { margin: 0; }
+
+.alerts { margin-bottom: 28px; }
+.alert-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.alert {
+  border: 1px solid var(--border); border-left: 4px solid var(--medium);
+  border-radius: var(--radius); background: var(--surface); padding: 10px 14px;
+}
+.alert.alert-high { border-left-color: var(--critical); }
+.alert.read { opacity: .75; }
+.alert-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; align-items: baseline; }
+.alert-title { font-weight: 600; overflow-wrap: anywhere; }
+.alert ul { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.alert ul li { overflow-wrap: anywhere; }
+.alert-actions { display: flex; gap: 8px; margin-top: 8px; }
+#earlier-alerts { margin-top: 10px; font-size: 13px; }
+#earlier-alerts summary { cursor: pointer; color: var(--accent); }
 .brand h1 { font-size: 18px; }
 .content { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
 .content h2 { font-size: 16px; margin-bottom: 4px; }

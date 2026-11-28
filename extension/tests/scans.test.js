@@ -5,13 +5,17 @@ import { test } from "node:test";
 
 import { ApiError } from "../src/lib/api.js";
 import { formatTime } from "../src/lib/format.js";
-import { loadResults, loadScan, pollScan, POLL_ALARM, scanMissing, startScan } from "../src/lib/scans.js";
+import { loadResults, loadScan, pollScan, POLL_ALARM, requestScan, scanMissing, startPending, startScan } from "../src/lib/scans.js";
 
 const A = "a".repeat(32), B = "b".repeat(32);
 
 function fakes() {
   const data = {};
-  const storage = { get: async (k) => ({ [k]: data[k] }), set: async (o) => Object.assign(data, o) };
+  const storage = {
+    get: async (k) => ({ [k]: data[k] }),
+    set: async (o) => Object.assign(data, o),
+    remove: async (keys) => { for (const k of [keys].flat()) delete data[k]; },
+  };
   const alarms = { active: new Set(), create: async (n) => alarms.active.add(n), clear: async (n) => alarms.active.delete(n) };
   const jobs = {};
   const api = {
@@ -125,6 +129,19 @@ test("scanMissing scans only auditable extensions without a result", async () =>
   await g.storage.set({ results: { [A]: {}, [B]: {} } });
   assert.equal(await scanMissing(exts, g.deps), null);
   assert.equal(await loadScan(g.storage), null);
+});
+
+test("a scan requested while another runs waits and starts afterwards", async () => {
+  const f = fakes();
+  await startScan([A], f.deps);
+  assert.equal(await requestScan([B], { ...f.deps, force: true }), null); // queued, not lost
+  assert.equal(await startPending(f.deps), null); // still running: nothing starts yet
+  f.finish("j1", A, { status: "done", score: 1, level: "safe" });
+  await pollScan(f.deps);
+  const next = await startPending(f.deps);
+  assert.equal(next.jobId, "j2");
+  assert.deepEqual(f.api.started[1], { ids: [B], force: true });
+  assert.equal(await startPending(f.deps), null); // the queue is empty again
 });
 
 test("formatTime", () => {
