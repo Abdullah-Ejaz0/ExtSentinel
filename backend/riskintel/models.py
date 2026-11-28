@@ -1,0 +1,84 @@
+"""Data contracts of the risk engine, shared with the Chrome extension UI.
+
+The backend's ExtensionReport is embedded unchanged; everything we add sits
+beside it, so the backend's format and ours can evolve independently.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from enum import Enum
+
+from pydantic import BaseModel, Field
+
+from .core import ExtensionReport, Finding
+
+
+class RiskLevel(str, Enum):
+    SAFE = "safe"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    CRITICAL = "critical"
+
+
+class Endpoint(BaseModel):
+    """A network destination found in the extension."""
+
+    host: str
+    url: str | None = Field(default=None, description="Full URL when one was written in the code")
+    file: str | None = None
+    line: int | None = None
+    origin: str = Field(description="Where it was found: code | manifest | flow")
+
+
+class DomainIntel(BaseModel):
+    """What threat intelligence knows about one domain."""
+
+    domain: str
+    registered_at: datetime | None = None
+    age_days: int | None = None
+    reputation: str = Field(default="unknown", description="malicious | suspicious | clean | unknown")
+    sources: list[str] = Field(default_factory=list, description="Feeds that were consulted")
+    checked_at: datetime
+
+
+class ScoreItem(BaseModel):
+    """How many points one finding contributed. Every point of the score is listed here."""
+
+    rule_id: str
+    title: str
+    severity: str
+    confidence: str
+    points: float
+
+
+class ScoredReport(BaseModel):
+    report: ExtensionReport = Field(description="The backend's analysis, unchanged")
+    score: int = Field(ge=0, le=100)
+    level: RiskLevel
+    breakdown: list[ScoreItem] = Field(description="Largest contribution first")
+    intel_findings: list[Finding] = Field(
+        default_factory=list, description="Findings added by threat intelligence (e.g. a newly registered domain)"
+    )
+    endpoints: list[Endpoint] = Field(default_factory=list)
+    domains: list[DomainIntel] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    scoring_version: str
+
+
+class VersionDiff(BaseModel):
+    """What changed between two audited versions of one extension."""
+
+    extension_id: str
+    from_version: str
+    to_version: str
+    added_permissions: list[str] = Field(default_factory=list)
+    removed_permissions: list[str] = Field(default_factory=list)
+    added_host_permissions: list[str] = Field(default_factory=list)
+    removed_host_permissions: list[str] = Field(default_factory=list)
+    added_endpoints: list[str] = Field(default_factory=list)
+    removed_endpoints: list[str] = Field(default_factory=list)
+    new_findings: list[Finding] = Field(default_factory=list, description="Behaviour not present in the older version")
+    score_change: int | None = None
+    summary: list[str] = Field(default_factory=list, description="Plain-language changes for the update alert")
