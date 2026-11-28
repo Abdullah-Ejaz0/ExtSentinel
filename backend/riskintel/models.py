@@ -40,12 +40,15 @@ class Endpoint(BaseModel):
 class DomainIntel(BaseModel):
     """What threat intelligence knows about one domain."""
 
-    domain: str
+    domain: str = Field(description="Registrable domain, e.g. joinhoney.com for d.joinhoney.com")
+    hosts: list[str] = Field(default_factory=list, description="Hosts of the extension under this domain")
+    receives: list[str] = Field(default_factory=list, description="Data labels traced to any of those hosts")
+    known_good: bool = Field(default=False, description="On the allowlist of well-known domains; not looked up")
     registered_at: datetime | None = None
     age_days: int | None = None
     reputation: str = Field(default="unknown", description="malicious | suspicious | clean | unknown")
-    sources: list[str] = Field(default_factory=list, description="Feeds that were consulted")
-    checked_at: datetime
+    sources: list[str] = Field(default_factory=list, description="Feeds that gave an answer")
+    checked: bool = Field(default=True, description="False when the lookup limit was reached; checked on a later scan")
 
 
 class ScoreItem(BaseModel):

@@ -1,0 +1,2 @@
+# Extra dependencies of the riskintel package (install after requirements.txt).
+tldextract==5.3.1
