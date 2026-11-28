@@ -23,13 +23,18 @@ class RiskLevel(str, Enum):
 
 
 class Endpoint(BaseModel):
-    """A network destination found in the extension."""
+    """One network host the extension refers to (all mentions of the host merged)."""
 
     host: str
-    url: str | None = Field(default=None, description="Full URL when one was written in the code")
-    file: str | None = None
+    kind: str = Field(description="web | local (localhost, private network) | ip (public IP address)")
+    origins: list[str] = Field(description="Where it was found: code | manifest | flow (a traced data flow)")
+    receives: list[str] = Field(
+        default_factory=list, description="Data labels traced to this host, e.g. COOKIES. Empty = only mentioned"
+    )
+    urls: list[str] = Field(default_factory=list, description="A few example URLs")
+    file: str | None = Field(default=None, description="First file it appears in")
     line: int | None = None
-    origin: str = Field(description="Where it was found: code | manifest | flow")
+    occurrences: int = 1
 
 
 class DomainIntel(BaseModel):
