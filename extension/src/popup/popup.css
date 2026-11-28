@@ -1,5 +1,34 @@
-body { width: 340px; padding: 14px; }
+body { width: 360px; padding: 14px; }
 .header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .header h1 { font-size: 16px; }
 main { display: grid; gap: 12px; }
-#open-dashboard { width: 100%; }
+main p { margin: 0; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 6px; }
+.small { font-size: 12px; }
+
+.level-counts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.level-counts li {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 6px 4px;
+  text-align: center;
+  background: var(--surface);
+}
+.level-counts strong { display: block; font-size: 18px; }
+.level-counts span { font-size: 11px; }
+
+.riskiest { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.riskiest button {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.riskiest .ext-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

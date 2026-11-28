@@ -22,14 +22,26 @@
         <div>
           <h2 id="extensions-title">Your extensions</h2>
           <p id="extension-summary" class="muted" role="status">Reading your extensions…</p>
+          <p id="level-summary" class="level-summary"></p>
         </div>
         <div class="scan-bar">
           <span id="scan-status" class="muted" role="status"></span>
           <button id="scan-now" class="button primary" type="button">Scan now</button>
         </div>
       </div>
+
+      <div class="controls">
+        <input id="search" class="input" type="search" placeholder="Search by name" aria-label="Search extensions by name">
+        <div id="filters" class="filters" role="group" aria-label="Show"></div>
+        <label class="control">Sort
+          <select id="sort" class="input"></select>
+        </label>
+        <label class="control"><input id="show-disabled" type="checkbox" checked> Show disabled</label>
+      </div>
+
       <div id="sync-status"></div>
       <ul id="extension-list" class="ext-list"></ul>
+      <p id="empty-filter" class="muted" hidden>No extensions match these filters.</p>
     </section>
   </main>
   <script type="module" src="dashboard.js"></script>

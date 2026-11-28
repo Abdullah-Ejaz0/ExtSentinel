@@ -10,7 +10,7 @@
 // Set CHROME_PATH if Chrome is not in the default Windows/macOS/Linux location.
 
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -18,6 +18,7 @@ import { fileURLToPath } from "node:url";
 const EXTENSION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const FIXTURE_DIR = join(EXTENSION_DIR, "tests", "fixtures", "unpacked-sample");
 const BACKEND = "http://localhost:8000";
+const DARK_READER = "eimadpbcbfnmbkopoojfekhnkhdbieeh"; // cheap to scan: already analysed by the backend
 
 // The extension syncs the backend's watchlist to the (empty) test profile, so the
 // real watchlist is saved before the test and put back afterwards.
@@ -86,6 +87,16 @@ async function waitFor(fn, what, timeoutMs = 20000) {
   throw new Error(`timed out waiting for ${what}`);
 }
 
+// Optional: SCREENSHOT_DIR=<folder> saves a PNG of each page (for checking the layout by eye).
+async function snap(cdp, tab, name, width = 1100) {
+  if (!process.env.SCREENSHOT_DIR) return;
+  const height = await tab.evaluate("Math.min(document.documentElement.scrollHeight, 4000)");
+  await cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false }, tab.sessionId);
+  const { data } = await cdp.send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true }, tab.sessionId);
+  mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
+  writeFileSync(join(process.env.SCREENSHOT_DIR, `${name}.png`), Buffer.from(data, "base64"));
+}
+
 async function openPage(cdp, url) {
   const { targetId } = await cdp.send("Target.createTarget", { url });
   const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
@@ -118,7 +129,8 @@ async function main() {
   });
 
   const results = [];
-  const check = (name, ok, detail = "") => {
+  let scanned = null; // Dark Reader's scan result, used by the later checks
+  const check =(name, ok, detail = "") => {
     results.push(ok);
     console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
   };
@@ -160,8 +172,7 @@ async function main() {
         check("HTML in an extension name is shown as text, not rendered",
           rows[0].name.includes("<b>not bold</b>") && !rows[0].bold, rows[0].name);
 
-        // A real background scan from inside the extension (Dark Reader is cheap: already analysed).
-        const DARK_READER = "eimadpbcbfnmbkopoojfekhnkhdbieeh";
+        // A real background scan from inside the extension.
         const started = await tab.evaluate(`import(chrome.runtime.getURL("src/lib/scans.js"))
           .then(m => m.startScan(["${DARK_READER}"]).then(s => s.status))`);
         const result = await waitFor(() => tab.evaluate(`chrome.storage.local.get("results")
@@ -180,9 +191,62 @@ async function main() {
         const badge = await waitFor(() => tab.evaluate(
           `document.querySelector('[data-id="${DARK_READER}"] .badge')?.textContent ?? null`), "the score badge");
         check("the dashboard shows the score badge", badge === `${result.score} ${result.level[0].toUpperCase()}${result.level.slice(1)}`, badge);
+        const reasons = await tab.evaluate(`[...document.querySelectorAll('[data-id="${DARK_READER}"] .reasons li')].map(li => li.textContent)`);
+        check("the dashboard shows the top reasons", reasons.length > 0 && reasons.length <= 3, reasons[0]);
+
+        // Filters: "Critical & high" hides a medium extension; search matches by name.
+        const visible = (js) => tab.evaluate(`(async () => { ${js}; await new Promise(r => setTimeout(r, 50));
+          return [...document.querySelectorAll('.ext-row')].map(r => r.dataset.id); })()`);
+        const attention = await visible(`document.querySelector('[data-filter="attention"]').click()`);
+        const all = await visible(`document.querySelector('[data-filter="all"]').click()`);
+        const searched = await visible(`const s = document.getElementById('search'); s.value = 'dark';
+          s.dispatchEvent(new Event('input'))`);
+        check("filter and search change the list", (result.level === "medium" ? attention.length === 0 : true)
+          && all.length === 1 && searched.length === 1, `attention ${attention.length}, all ${all.length}, search ${searched.length}`);
+        await visible(`const s = document.getElementById('search'); s.value = ''; s.dispatchEvent(new Event('input'))`);
+        await snap(cdp, tab, "dashboard");
+        scanned = result;
       }
       await cdp.send("Target.closeTarget", { targetId: tab.targetId });
     }
+    // Popup summary, now that one Web Store extension has a score.
+    const popup = await openPage(cdp, `chrome-extension://${id}/src/popup/popup.html`);
+    const summary = await waitFor(() => popup.evaluate(`(() => {
+      const riskiest = [...document.querySelectorAll('#riskiest .ext-name')].map(n => n.textContent);
+      return riskiest.length ? { riskiest, counts: [...document.querySelectorAll('#level-counts li')].map(li => li.textContent),
+        scanLabel: document.getElementById('scan-now').textContent } : null; })()`), "the popup summary");
+    check("popup shows level counts and the riskiest extension", summary.riskiest[0] === "Dark Reader"
+      && summary.counts.length === 5 && summary.counts.some((c) => c.startsWith("1")), summary.counts.join(" "));
+    await snap(cdp, popup, "popup", 360);
+    await cdp.send("Target.closeTarget", { targetId: popup.targetId });
+
+    // Report page for Dark Reader, from the real backend.
+    const report = await openPage(cdp, `chrome-extension://${id}/src/report/report.html?id=${DARK_READER}`);
+    await waitFor(() => report.evaluate("!document.getElementById('report').hidden"), "the report page", 180000);
+    const page = await report.evaluate(`(() => ({
+      name: document.querySelector('#overview h1').textContent,
+      badge: document.querySelector('#overview .badge').textContent,
+      breakdownRows: document.querySelectorAll('#why tbody tr').length,
+      total: document.querySelector('#why tfoot').textContent,
+      groups: [...document.querySelectorAll('#findings h3')].map(h => h.textContent),
+      pre: [...document.querySelectorAll('#findings pre')].map(p => ({ text: p.textContent.length, children: p.children.length })),
+      domains: [...document.querySelectorAll('#network tbody tr td:first-child code')].map(c => c.textContent),
+      permissions: [...document.querySelectorAll('#permissions li')].map(li => li.textContent),
+      links: document.querySelectorAll('#report a').length,
+    }))()`);
+    check("report shows name, score and breakdown", page.name === "Dark Reader" && page.badge.startsWith(String(scanned.score))
+      && page.breakdownRows > 0 && page.total.includes(`score ${scanned.score}`), `${page.badge}, ${page.breakdownRows} rows, ${page.total}`);
+    check("report groups findings and shows code evidence as plain text", page.groups.length > 0 && page.pre.length > 0
+      && page.pre.every((p) => p.text > 0 && p.children === 0), `${page.groups.join(" | ")}; ${page.pre.length} snippets`);
+    check("report lists domains and permissions", page.domains.includes("darkreader.org") && page.permissions.includes("storage"),
+      page.domains.join(", "));
+    check("no URL from the audited extension is a clickable link", page.links === 0, `${page.links} links`);
+    const history = await waitFor(() => report.evaluate(`(t => t.startsWith('Checking') ? null : t)(document.getElementById('history').textContent)`), "history");
+    check("report explains the version history", /Only one version|→/.test(history), history.slice(0, 80));
+    await report.evaluate("document.querySelector('#findings details')?.setAttribute('open', '')");
+    await snap(cdp, report, "report");
+    await cdp.send("Target.closeTarget", { targetId: report.targetId });
+
     check("no script errors in the extension pages", errors.length === 0, errors.join(" | "));
   } finally {
     await restoreWatchlist(savedWatchlist).catch((err) => console.error("could not restore watchlist:", err.message));

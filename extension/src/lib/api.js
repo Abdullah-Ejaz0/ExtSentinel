@@ -59,6 +59,20 @@ export function getScan(jobId, options) {
   return request(`/api/scans/${encodeURIComponent(jobId)}`, options);
 }
 
+/**
+ * Full scored report of one extension. May wait for an analysis (minutes for very large
+ * extensions the first time), so the timeout is long. force: re-score instead of reusing.
+ */
+export function getScored(extensionId, { force = false, ...options } = {}) {
+  return request(`/api/extensions/${encodeURIComponent(extensionId)}/scored?force=${force}`,
+    { timeoutMs: 15 * 60 * 1000, ...options });
+}
+
+/** What changed between the latest audited version and the one before it (404 if only one). */
+export function getDiff(extensionId, options) {
+  return request(`/api/extensions/${encodeURIComponent(extensionId)}/diff`, { timeoutMs: 5 * 60 * 1000, ...options });
+}
+
 /** Make the backend's watchlist exactly these extension IDs (the auditable installed ones). */
 export function syncWatchlist(extensionIds, options) {
   return request("/api/watchlist", { ...options, method: "PUT", body: { extension_ids: extensionIds } });

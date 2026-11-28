@@ -86,6 +86,18 @@ export async function scanMissing(extensions, options = {}) {
   return missing.length ? startScan(missing, options) : null;
 }
 
+/** Keep the dashboard in step when a full report was fetched (e.g. "Re-scan" on the report page). */
+export async function storeScored(scored, storage = chrome.storage.local) {
+  const r = scored.report;
+  const reasons = [...new Set(scored.breakdown.filter((i) => i.rule_id !== "SCORE_FLOOR").map((i) => i.title))].slice(0, 3);
+  const results = await loadResults(storage);
+  results[r.extension_id] = {
+    status: "done", score: scored.score, level: scored.level, reasons, version: r.version, name: r.name,
+    newVersion: false, alertId: null, scannedAt: scored.scored_at ?? new Date().toISOString(), error: null,
+  };
+  await storage.set({ [RESULTS_KEY]: results });
+}
+
 function toScanState(job, previous = null) {
   const done = job.status === "done";
   return {
@@ -113,6 +125,7 @@ async function mergeResults(items, storage) {
         status: "done",
         score: item.score,
         level: item.level,
+        reasons: item.reasons ?? [],
         version: item.version,
         name: item.name,
         newVersion: item.new_version,

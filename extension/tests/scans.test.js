@@ -58,11 +58,12 @@ test("only one scan runs at a time; nothing to scan starts nothing", async () =>
 test("polling stores each finished result and stops when the job is done", async () => {
   const f = fakes();
   await startScan([A, B], f.deps);
-  f.finish("j1", A, { status: "done", score: 32, level: "medium", version: "4.9", name: "Dark", new_version: false });
+  f.finish("j1", A, { status: "done", score: 32, level: "medium", version: "4.9", name: "Dark", new_version: false,
+    reasons: ["Sends page addresses"] });
   let scan = await pollScan(f.deps);
   assert.deepEqual([scan.status, scan.finished], ["running", 1]);
   assert.deepEqual((await loadResults(f.storage))[A], {
-    status: "done", score: 32, level: "medium", version: "4.9", name: "Dark", newVersion: false,
+    status: "done", score: 32, level: "medium", reasons: ["Sends page addresses"], version: "4.9", name: "Dark", newVersion: false,
     alertId: undefined, scannedAt: "2026-11-29T10:01:00Z", error: null });
 
   f.finish("j1", B, { status: "error", error: "not available on the Chrome Web Store" });

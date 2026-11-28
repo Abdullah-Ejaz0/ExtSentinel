@@ -82,7 +82,7 @@ class ScanManager:
             return
         r = outcome.scored
         self._update(job_id, index, status="done", name=r.report.name, version=r.report.version, score=r.score,
-                     level=r.level, new_version=outcome.new_version,
+                     level=r.level, reasons=top_reasons(r), new_version=outcome.new_version,
                      alert_id=outcome.alert.alert_id if outcome.alert else None, finished=True)
 
     def _update(self, job_id: str, index: int, finished: bool = False, **changes) -> None:
@@ -97,6 +97,12 @@ class ScanManager:
                 item.finished_at = _now()
                 job.finished += 1
             job.status = "done" if job.finished == job.total else "running"
+
+
+def top_reasons(scored, limit: int = 3) -> list[str]:
+    """Titles of the findings that add the most points (the score floor is a rule, not a reason)."""
+    titles = [i.title for i in scored.breakdown if i.rule_id != "SCORE_FLOOR"]
+    return list(dict.fromkeys(titles))[:limit]
 
 
 def _now() -> datetime:

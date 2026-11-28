@@ -160,6 +160,7 @@ def test_background_job_returns_at_once_and_reports_each_extension(svc, web):
     done = wait_for(svc, job.job_id)
     by_id = {i.extension_id: i for i in done.items}
     assert by_id[EXT_ID].status == "done" and by_id[EXT_ID].score >= 75 and by_id[EXT_ID].new_version
+    assert by_id[EXT_ID].reasons == ["Sends your cookies to stats-hub.xyz"]  # the floor line is not a reason
     assert by_id["c" * 32].status == "error" and "not available" in by_id["c" * 32].error
     assert done.finished == 3
     assert {e.extension_id for e in svc.engine.store.watchlist()} == {EXT_ID, "c" * 32}  # valid IDs are watched

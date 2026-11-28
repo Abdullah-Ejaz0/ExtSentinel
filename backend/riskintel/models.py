@@ -119,6 +119,7 @@ class ScanItem(BaseModel):
     version: str | None = None
     score: int | None = None
     level: RiskLevel | None = None
+    reasons: list[str] = Field(default_factory=list, description="Titles of the findings adding the most points")
     new_version: bool = Field(default=False, description="A version not seen before was analysed")
     alert_id: str | None = Field(default=None, description="Set when this scan raised an alert")
     error: str | None = None

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ExtSentinel report</title>
+  <link rel="icon" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="report.css">
+</head>
+<body>
+  <header class="topbar">
+    <a id="back" class="brand" href="../dashboard/dashboard.html">
+      <img src="../../icons/icon48.png" alt="" width="28" height="28">
+      <span>ExtSentinel</span>
+    </a>
+    <p id="backend-status" class="status" role="status">Checking backend…</p>
+  </header>
+  <main class="content">
+    <p id="loading" class="muted" role="status">Loading the report…</p>
+    <div id="report" hidden>
+      <section id="overview" class="overview" aria-label="Overview"></section>
+      <section id="notices" aria-label="Warnings"></section>
+      <section aria-labelledby="why-title">
+        <h2 id="why-title">Why this score</h2>
+        <div id="why"></div>
+      </section>
+      <section aria-labelledby="findings-title">
+        <h2 id="findings-title">What it can do and does</h2>
+        <div id="findings"></div>
+      </section>
+      <section aria-labelledby="network-title">
+        <h2 id="network-title">Network</h2>
+        <div id="network"></div>
+      </section>
+      <section aria-labelledby="permissions-title">
+        <h2 id="permissions-title">Permissions</h2>
+        <div id="permissions"></div>
+      </section>
+      <section aria-labelledby="history-title">
+        <h2 id="history-title">Changes since the previous version</h2>
+        <div id="history"><p class="muted">Checking…</p></div>
+      </section>
+      <section aria-labelledby="coverage-title">
+        <h2 id="coverage-title">Analysis coverage</h2>
+        <div id="coverage"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="report.js"></script>
+</body>
+</html>

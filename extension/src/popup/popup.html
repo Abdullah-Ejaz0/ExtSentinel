@@ -13,8 +13,22 @@
   </header>
   <main>
     <p id="backend-status" class="status" role="status">Checking backend…</p>
-    <p id="extension-count" class="muted" role="status">Reading your extensions…</p>
-    <button id="open-dashboard" class="button primary" type="button">Open dashboard</button>
+
+    <section aria-label="Risk summary">
+      <p id="extension-count" class="muted" role="status">Reading your extensions…</p>
+      <ul id="level-counts" class="level-counts"></ul>
+    </section>
+
+    <section id="riskiest-section" aria-labelledby="riskiest-title" hidden>
+      <h2 id="riskiest-title">Riskiest</h2>
+      <ul id="riskiest" class="riskiest"></ul>
+    </section>
+
+    <div class="actions">
+      <button id="scan-now" class="button" type="button">Scan now</button>
+      <button id="open-dashboard" class="button primary" type="button">Open dashboard</button>
+    </div>
+    <p id="scan-status" class="muted small" role="status"></p>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

@@ -22,7 +22,13 @@ src/lib/api.js         the only module that talks to the backend
 src/lib/extensions.js  installed items -> audit list (Web Store / unpacked / other); pure functions
 src/lib/installed.js   reads installed extensions, stores them, syncs the backend watchlist
 src/lib/scans.js       background scans: start, follow progress (page timer + alarm), keep results
+src/lib/listing.js     counting, sorting and filtering the list (pure)
+src/lib/report-view.js grouping and wording for the report page (pure)
+src/lib/badge.js       score badge, report links
 src/lib/format.js      display helpers (level labels, "5 min ago")
+src/popup/             summary: counts per level, riskiest three, Scan now
+src/dashboard/         every extension with score and top reasons; search, filters, sort
+src/report/            one extension: why this score, findings with evidence, network, permissions, history
 src/lib/dom.js         safe DOM building: text is never inserted as HTML
 src/lib/status.js      backend connection indicator
 src/popup/             toolbar popup
@@ -47,6 +53,8 @@ tests/                 automated checks
 npm test               # unit + structure/security checks (Node 20+, no dependencies)
 npm run test:browser   # loads the extension into a headless Chrome and checks it end to end
 ```
+
+Set `SCREENSHOT_DIR=<folder>` to also save PNGs of the popup, dashboard and report page.
 
 The browser test uses a temporary Chrome profile (deleted afterwards) and loads the extension
 through the DevTools protocol, because Chrome no longer accepts `--load-extension`. It expects

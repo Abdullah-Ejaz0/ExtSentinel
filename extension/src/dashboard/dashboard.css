@@ -24,21 +24,41 @@
 .scan-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #scan-status { font-size: 13px; }
 
-.badge {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  border: 1px solid currentColor;
-  font-size: 13px;
+.level-summary { margin: 4px 0 0; font-size: 13px; font-weight: 600; }
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-top: 16px;
 }
-.badge strong { font-size: 15px; }
-.level-safe { color: var(--safe); }
-.level-low { color: var(--low); }
-.level-medium { color: var(--medium); }
-.level-high { color: var(--high); }
-.level-critical { color: var(--critical); }
+.input {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  color: var(--text);
+  padding: 6px 10px;
+  font: inherit;
+}
+#search { flex: 1 1 200px; min-width: 0; }
+.control { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 4px 12px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.chip:focus-visible, .input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.reasons { margin: 6px 0 0; padding-left: 18px; font-size: 13px; }
+.reasons li { overflow-wrap: anywhere; }
 
 .notice {
   margin: 12px 0 0;
