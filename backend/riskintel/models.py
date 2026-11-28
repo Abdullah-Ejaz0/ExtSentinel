@@ -87,18 +87,37 @@ class ScoredReport(BaseModel):
     scoring_version: str
 
 
+class AlertLevel(str, Enum):
+    NONE = "none"  # nothing riskier than before
+    LOW = "low"  # something was added; worth a look
+    HIGH = "high"  # the update made the extension clearly more dangerous
+
+
 class VersionDiff(BaseModel):
     """What changed between two audited versions of one extension."""
 
     extension_id: str
+    name: str
     from_version: str
     to_version: str
+    alert: AlertLevel
+    summary: list[str] = Field(default_factory=list, description="Plain-language changes, most serious first")
+
+    gained_all_sites: bool = Field(default=False, description="Could not access every website before, can now")
     added_permissions: list[str] = Field(default_factory=list)
     removed_permissions: list[str] = Field(default_factory=list)
     added_host_permissions: list[str] = Field(default_factory=list)
     removed_host_permissions: list[str] = Field(default_factory=list)
-    added_endpoints: list[str] = Field(default_factory=list)
+    added_optional_permissions: list[str] = Field(default_factory=list)
+    added_endpoints: list[str] = Field(default_factory=list, description="Hosts the new version refers to, the old did not")
     removed_endpoints: list[str] = Field(default_factory=list)
-    new_findings: list[Finding] = Field(default_factory=list, description="Behaviour not present in the older version")
+    new_data_destinations: list[str] = Field(
+        default_factory=list, description="Hosts that receive data (or new kinds of data) only in the new version"
+    )
+    new_findings: list[Finding] = Field(
+        default_factory=list, description="Behaviour that is new or more severe than in the older version"
+    )
+    resolved_findings: list[str] = Field(default_factory=list, description="Titles of findings that disappeared")
+    old_score: int | None = None
+    new_score: int | None = None
     score_change: int | None = None
-    summary: list[str] = Field(default_factory=list, description="Plain-language changes for the update alert")

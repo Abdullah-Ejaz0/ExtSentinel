@@ -18,6 +18,7 @@ from extsentinel.models import (
     Finding,
     Severity,
 )
+from extsentinel.manifest import is_all_hosts
 from extsentinel.package import ExtensionPackage, unpack
 
 __all__ = [
@@ -32,6 +33,7 @@ __all__ = [
     "analyzer_version",
     "audit",
     "data_dir",
+    "is_all_hosts",
     "load_package",
     "load_report",
     "versions",
