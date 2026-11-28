@@ -16,6 +16,22 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const EXTENSION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const FIXTURE_DIR = join(EXTENSION_DIR, "tests", "fixtures", "unpacked-sample");
+const BACKEND = "http://localhost:8000";
+
+// The extension syncs the backend's watchlist to the (empty) test profile, so the
+// real watchlist is saved before the test and put back afterwards.
+async function saveWatchlist() {
+  const res = await fetch(`${BACKEND}/api/watchlist`);
+  return res.ok ? (await res.json()).map((e) => e.extension_id) : null;
+}
+async function restoreWatchlist(ids) {
+  if (ids === null) return;
+  await fetch(`${BACKEND}/api/watchlist`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ extension_ids: ids }),
+  });
+  console.log(`(backend watchlist restored: ${ids.length} extension(s))`);
+}
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
   "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
@@ -82,6 +98,7 @@ async function openPage(cdp, url) {
 async function main() {
   const chrome = CHROME_CANDIDATES.find((p) => existsSync(p));
   if (!chrome) throw new Error("Chrome not found; set CHROME_PATH");
+  const savedWatchlist = await saveWatchlist().catch(() => null);
   const profile = mkdtempSync(join(tmpdir(), "extsentinel-test-"));
   const proc = spawn(chrome, [
     "--headless=new", "--remote-debugging-pipe", "--enable-unsafe-extension-debugging",
@@ -104,6 +121,7 @@ async function main() {
   };
 
   try {
+    const { id: fixtureId } = await cdp.send("Extensions.loadUnpacked", { path: FIXTURE_DIR });
     const { id } = await cdp.send("Extensions.loadUnpacked", { path: EXTENSION_DIR });
     check("extension loads into Chrome", Boolean(id), `id ${id}`);
 
@@ -120,10 +138,30 @@ async function main() {
         return text && !text.startsWith("Checking") ? text : null;
       }, `backend status on ${page}`);
       check(`${page} shows backend status`, /Backend connected/.test(status), status);
+
+      if (page.includes("popup")) {
+        const count = await waitFor(() => tab.evaluate(
+          "(t => t.startsWith('Reading') ? null : t)(document.getElementById('extension-count').textContent)"),
+        "the extension count");
+        check("popup counts installed extensions", count === "1 extension installed, 0 from the Web Store", count);
+      } else {
+        const rows = await waitFor(() => tab.evaluate(`(() => {
+          const rows = [...document.querySelectorAll('.ext-row')];
+          return rows.length ? rows.map(r => ({ id: r.dataset.id, name: r.querySelector('.ext-name').textContent,
+            bold: r.querySelector('b') !== null, tags: [...r.querySelectorAll('.tag')].map(t => t.textContent),
+            note: r.querySelector('.ext-note')?.textContent ?? '' })) : null; })()`), "the extension list");
+        check("dashboard lists the other extension, not ExtSentinel itself",
+          rows.length === 1 && rows[0].id === fixtureId, rows.map((r) => r.name).join(", "));
+        check("an unpacked extension is labelled and explained", rows[0].tags.includes("Unpacked")
+          && /developer mode/.test(rows[0].note), rows[0].tags.join(","));
+        check("HTML in an extension name is shown as text, not rendered",
+          rows[0].name.includes("<b>not bold</b>") && !rows[0].bold, rows[0].name);
+      }
       await cdp.send("Target.closeTarget", { targetId: tab.targetId });
     }
     check("no script errors in the extension pages", errors.length === 0, errors.join(" | "));
   } finally {
+    await restoreWatchlist(savedWatchlist).catch((err) => console.error("could not restore watchlist:", err.message));
     await cdp.send("Browser.close").catch(() => {});
     await new Promise((r) => proc.once("exit", r).once("error", r));
     await sleep(500);

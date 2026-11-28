@@ -1,0 +1,6 @@
+{
+  "manifest_version": 3,
+  "name": "ExtSentinel test fixture <b>not bold</b>",
+  "version": "1.2.3",
+  "description": "Does nothing. Loaded by the browser test so the dashboard has an extension to list; its name checks that HTML in names is shown as text."
+}

@@ -17,9 +17,11 @@
     <p id="backend-status" class="status" role="status">Checking backend…</p>
   </header>
   <main class="content">
-    <section id="extensions" aria-labelledby="extensions-title">
+    <section aria-labelledby="extensions-title">
       <h2 id="extensions-title">Your extensions</h2>
-      <p class="muted">The list of installed extensions and their risk scores appears here.</p>
+      <p id="extension-summary" class="muted" role="status">Reading your extensions…</p>
+      <div id="sync-status"></div>
+      <ul id="extension-list" class="ext-list"></ul>
     </section>
   </main>
   <script type="module" src="dashboard.js"></script>

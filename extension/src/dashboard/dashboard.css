@@ -11,4 +11,46 @@
 .brand { display: flex; align-items: center; gap: 10px; }
 .brand h1 { font-size: 18px; }
 .content { max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
-.content h2 { font-size: 16px; margin-bottom: 8px; }
+.content h2 { font-size: 16px; margin-bottom: 4px; }
+
+.notice {
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--medium);
+  border-radius: var(--radius);
+}
+
+.ext-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.ext-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.ext-row.disabled { opacity: .7; }
+.ext-icon { width: 32px; height: 32px; object-fit: contain; }
+.ext-icon.missing { visibility: hidden; }
+.ext-main { min-width: 0; }
+.ext-title { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 8px; }
+.ext-name { font-weight: 600; overflow-wrap: anywhere; }
+.ext-version { font-size: 12px; }
+.ext-note { margin: 4px 0 0; font-size: 12px; }
+.ext-risk { font-size: 13px; text-align: right; white-space: nowrap; }
+
+.tag {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.tag.source-unpacked, .tag.source-other { border-color: var(--medium); color: var(--medium); }
+
+@media (max-width: 520px) {
+  .ext-row { grid-template-columns: 32px 1fr; }
+  .ext-risk { grid-column: 2; text-align: left; }
+}

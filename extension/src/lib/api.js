@@ -48,3 +48,8 @@ export async function request(path, { method = "GET", body, baseUrl = DEFAULT_BA
 export function health(options) {
   return request("/api/risk/health", options);
 }
+
+/** Make the backend's watchlist exactly these extension IDs (the auditable installed ones). */
+export function syncWatchlist(extensionIds, options) {
+  return request("/api/watchlist", { ...options, method: "PUT", body: { extension_ids: extensionIds } });
+}
