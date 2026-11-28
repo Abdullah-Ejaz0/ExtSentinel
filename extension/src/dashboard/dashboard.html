@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ExtSentinel dashboard</title>
+  <link rel="icon" href="../../icons/icon32.png">
+  <link rel="stylesheet" href="../styles/base.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="../../icons/icon48.png" alt="" width="28" height="28">
+      <h1>ExtSentinel</h1>
+    </div>
+    <p id="backend-status" class="status" role="status">Checking backend…</p>
+  </header>
+  <main class="content">
+    <section id="extensions" aria-labelledby="extensions-title">
+      <h2 id="extensions-title">Your extensions</h2>
+      <p class="muted">The list of installed extensions and their risk scores appears here.</p>
+    </section>
+  </main>
+  <script type="module" src="dashboard.js"></script>
+</body>
+</html>

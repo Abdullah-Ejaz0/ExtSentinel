@@ -1,0 +1,5 @@
+body { width: 340px; padding: 14px; }
+.header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.header h1 { font-size: 16px; }
+main { display: grid; gap: 12px; }
+#open-dashboard { width: 100%; }

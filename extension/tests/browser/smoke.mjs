@@ -1,0 +1,140 @@
+// Browser smoke test: loads the extension into a real (headless) Chrome and checks it works.
+//
+//   npm run test:browser          (backend should be running on localhost:8000)
+//
+// Chrome no longer accepts --load-extension, so the extension is loaded through the
+// DevTools protocol (Extensions.loadUnpacked), which Chrome allows only over a pipe
+// with --enable-unsafe-extension-debugging. A temporary profile is used and deleted;
+// the user's own Chrome profile is never touched. No dependencies.
+//
+// Set CHROME_PATH if Chrome is not in the default Windows/macOS/Linux location.
+
+import { spawn } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const EXTENSION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+].filter(Boolean);
+
+/** Minimal DevTools-protocol client over Chrome's pipe (fd 3 = to Chrome, fd 4 = from Chrome). */
+class Cdp {
+  constructor(proc) {
+    this.out = proc.stdio[3];
+    this.nextId = 1;
+    this.pending = new Map();
+    this.listeners = [];
+    let buffer = "";
+    proc.stdio[4].on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+      let end;
+      while ((end = buffer.indexOf("\0")) >= 0) {
+        const msg = JSON.parse(buffer.slice(0, end));
+        buffer = buffer.slice(end + 1);
+        if (msg.id && this.pending.has(msg.id)) {
+          const { resolve: ok, reject } = this.pending.get(msg.id);
+          this.pending.delete(msg.id);
+          msg.error ? reject(new Error(`${msg.error.message} ${msg.error.data ?? ""}`)) : ok(msg.result);
+        } else {
+          for (const fn of this.listeners) fn(msg);
+        }
+      }
+    });
+  }
+
+  send(method, params = {}, sessionId) {
+    const id = this.nextId++;
+    this.out.write(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }) + "\0");
+    return new Promise((ok, reject) => this.pending.set(id, { resolve: ok, reject }));
+  }
+
+  on(fn) { this.listeners.push(fn); }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitFor(fn, what, timeoutMs = 20000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const value = await fn();
+    if (value) return value;
+    await sleep(200);
+  }
+  throw new Error(`timed out waiting for ${what}`);
+}
+
+async function openPage(cdp, url) {
+  const { targetId } = await cdp.send("Target.createTarget", { url });
+  const { sessionId } = await cdp.send("Target.attachToTarget", { targetId, flatten: true });
+  await cdp.send("Runtime.enable", {}, sessionId);
+  const evaluate = async (expression) =>
+    (await cdp.send("Runtime.evaluate", { expression, returnByValue: true }, sessionId)).result.value;
+  return { targetId, sessionId, evaluate };
+}
+
+async function main() {
+  const chrome = CHROME_CANDIDATES.find((p) => existsSync(p));
+  if (!chrome) throw new Error("Chrome not found; set CHROME_PATH");
+  const profile = mkdtempSync(join(tmpdir(), "extsentinel-test-"));
+  const proc = spawn(chrome, [
+    "--headless=new", "--remote-debugging-pipe", "--enable-unsafe-extension-debugging",
+    `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "about:blank",
+  ], { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] });
+
+  const cdp = new Cdp(proc);
+  const errors = [];
+  cdp.on((msg) => {
+    if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description);
+    if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") {
+      errors.push(msg.params.args.map((a) => a.value ?? a.description).join(" "));
+    }
+  });
+
+  const results = [];
+  const check = (name, ok, detail = "") => {
+    results.push(ok);
+    console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? `  (${detail})` : ""}`);
+  };
+
+  try {
+    const { id } = await cdp.send("Extensions.loadUnpacked", { path: EXTENSION_DIR });
+    check("extension loads into Chrome", Boolean(id), `id ${id}`);
+
+    const worker = await waitFor(async () => {
+      const { targetInfos } = await cdp.send("Target.getTargets");
+      return targetInfos.find((t) => t.type === "service_worker" && t.url.startsWith(`chrome-extension://${id}/`));
+    }, "the background service worker");
+    check("background service worker starts", Boolean(worker), worker.url.split("/").slice(3).join("/"));
+
+    for (const page of ["src/popup/popup.html", "src/dashboard/dashboard.html"]) {
+      const tab = await openPage(cdp, `chrome-extension://${id}/${page}`);
+      const status = await waitFor(async () => {
+        const text = await tab.evaluate("document.getElementById('backend-status')?.textContent");
+        return text && !text.startsWith("Checking") ? text : null;
+      }, `backend status on ${page}`);
+      check(`${page} shows backend status`, /Backend connected/.test(status), status);
+      await cdp.send("Target.closeTarget", { targetId: tab.targetId });
+    }
+    check("no script errors in the extension pages", errors.length === 0, errors.join(" | "));
+  } finally {
+    await cdp.send("Browser.close").catch(() => {});
+    await new Promise((r) => proc.once("exit", r).once("error", r));
+    await sleep(500);
+    rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+  const failed = results.filter((ok) => !ok).length;
+  console.log(failed ? `\n${failed} check(s) failed` : "\nall browser checks passed");
+  process.exitCode = failed ? 1 : 0;
+}
+
+main().catch((err) => {
+  console.error("browser smoke test could not run:", err.message);
+  process.exitCode = 1;
+});

@@ -1,0 +1,50 @@
+// Client for the ExtSentinel backend. The only module that talks to the network.
+// Every call either returns parsed JSON or throws an ApiError with a message
+// that can be shown to the user as it is.
+
+import { DEFAULT_BACKEND_URL, REQUEST_TIMEOUT_MS } from "./config.js";
+
+export class ApiError extends Error {
+  constructor(message, { status = null, offline = false } = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status; // HTTP status, or null when no answer arrived
+    this.offline = offline; // true when the backend could not be reached at all
+  }
+}
+
+export async function request(path, { method = "GET", body, baseUrl = DEFAULT_BACKEND_URL, timeoutMs = REQUEST_TIMEOUT_MS } = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response;
+  try {
+    response = await fetch(baseUrl + path, {
+      method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    const reason = err?.name === "AbortError" ? "did not answer in time" : "is not reachable";
+    throw new ApiError(`The ExtSentinel backend ${reason} (${baseUrl}). Is it running?`, { offline: true });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  let data = null;
+  try {
+    data = response.status === 204 ? null : await response.json();
+  } catch {
+    data = null;
+  }
+  if (!response.ok) {
+    const detail = typeof data?.detail === "string" ? data.detail : `HTTP ${response.status}`;
+    throw new ApiError(detail, { status: response.status });
+  }
+  return data;
+}
+
+/** Backend and risk-engine versions plus scheduler status. */
+export function health(options) {
+  return request("/api/risk/health", options);
+}
