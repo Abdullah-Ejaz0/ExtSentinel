@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 .pytest_cache/
 data/
+# riskintel/data holds the allowlist and blocklist, which belong in the repository
+!riskintel/data/

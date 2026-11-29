@@ -1,0 +1,1 @@
+.reading-ruler { position: fixed; left: 0; right: 0; height: 28px; background: rgba(255, 230, 0, .25); pointer-events: none; z-index: 2147483647; }

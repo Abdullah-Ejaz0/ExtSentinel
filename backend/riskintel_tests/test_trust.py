@@ -173,3 +173,15 @@ def test_ip_only_listed_in_the_manifest_is_not_untrusted():
 def test_data_to_an_installed_desktop_program_counts_half_without_minimum():
     r = score_findings([flow(dest_class="native")], trust=trust_of("Helper", [dom("helper.com")]))
     assert r.raw_points == 25.0 and "installed desktop program" in r.breakdown[0].note
+
+
+def test_search_engine_takeover_is_a_data_flow_weighed_by_destination():
+    manifest = {"chrome_settings_overrides": {"search_provider": {"search_url": "https://search.results.net/s?q={searchTerms}"}}}
+    t = trust_of("Quick Tab", [dom("results.net", hosts=["search.results.net"])], manifest=manifest)
+    [f] = t.findings
+    assert f.rule_id == "SEARCH_ENGINE_TAKEOVER" and f.title == "Sends everything you search for to search.results.net"
+    assert score_findings([f], trust=t).score == 50  # unknown search server: 25, raised to the high minimum
+    own = {"chrome_settings_overrides": {"search_provider": {"search_url": "https://duckduckgo.com/?q={searchTerms}"}}}
+    t = trust_of("DuckDuckGo Search & Tracker Protection", [dom("duckduckgo.com")], manifest=own)
+    assert score_findings(t.findings, trust=t).score == 8  # the publisher's own search engine: 25 x 0.3
+    assert trust_of("X", [dom("x.com")], manifest={"chrome_settings_overrides": {"homepage": "https://x.com"}}).findings == []

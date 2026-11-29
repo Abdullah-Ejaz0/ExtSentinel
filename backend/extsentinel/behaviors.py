@@ -13,6 +13,8 @@ from the code or manifest rather than assumed:
 
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass
 from typing import Callable
 
@@ -326,7 +328,10 @@ def _one_exec(fa: FileAnalysis, ce: CodeExec, contexts, library, ctx: Context, o
             return  # a file bundled with the extension
         if host:
             sev = S.INFO if blocked else (S.HIGH if contexts & (PAGE_WORLD | {BG, UNK}) else S.MEDIUM)
-            conf = Confidence.CONFIRMED if ce.const is not None else Confidence.LIKELY
+            # certain when the whole address is fixed, or when the fixed part already ends the host
+            # ("https://ads.example.net/x.js?site=" + name): only the path or query varies
+            host_fixed = ce.const is not None or bool(re.match(r"^\s*(?:https?:)?//[^/?#]+[/?#]", target or ""))
+            conf = Confidence.CONFIRMED if host_fixed else Confidence.LIKELY
             out.add(
                 "REMOTE_SCRIPT_LOAD", Category.CODE_EXECUTION, sev,
                 f"Loads code from {host} and runs it {where}",

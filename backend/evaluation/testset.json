@@ -41,6 +41,28 @@
     {"id": "gebbhagfogifgggkldgodflihgfeippi", "name": "Return YouTube Dislike", "category": "media", "expected": "benign"},
     {"id": "mnjggcdmjocbbbhaepdhchncahnbgone", "name": "SponsorBlock", "category": "media", "expected": "benign"},
 
+    {"id": "hkgfoiooedgoejojocmhlaklaeopbecg", "name": "Picture-in-Picture Extension (by Google)", "category": "media", "expected": "benign"},
+    {"id": "ldipcbpaocekfooobnbcddclnhejkcpn", "name": "Google Scholar Button", "category": "productivity", "expected": "benign"},
+    {"id": "nffaoalbilbmmfgbnbgppjihopabppdk", "name": "Video Speed Controller", "category": "media", "expected": "benign"},
+    {"id": "clngdbkpkpeebahjckkjfobafhncgmne", "name": "Stylus", "category": "appearance", "expected": "benign"},
+    {"id": "fdjamakpfbbddfjaooikfcpapjohcfmg", "name": "Dashlane", "category": "password manager", "expected": "benign"},
+    {"id": "bfogiafebfohielmmehodmfbbebbbpei", "name": "Keeper", "category": "password manager", "expected": "benign"},
+    {"id": "fooolghllnmhmmndgjiamiiodkpenpbb", "name": "NordPass", "category": "password manager", "expected": "benign"},
+    {"id": "ghmbeldphafepmbegfdlkpapadhbakde", "name": "Proton Pass", "category": "password manager", "expected": "benign"},
+    {"id": "ponfpcnoihfmfllpaingbgckeeldkhle", "name": "Enhancer for YouTube", "category": "media", "expected": "benign"},
+    {"id": "khncfooichmfjbepaaaebmommgaepoid", "name": "Unhook", "category": "media", "expected": "benign"},
+    {"id": "pmjeegjhjdlccodhacdgbgfagbpmccpe", "name": "Clockify", "category": "productivity", "expected": "benign"},
+    {"id": "oejgccbfbmkkpaidnkphaiaecficdnfn", "name": "Toggl Track", "category": "productivity", "expected": "benign"},
+    {"id": "ekhagklcjbdpajgpjgmbionohlpdbjgc", "name": "Zotero Connector", "category": "productivity", "expected": "benign"},
+    {"id": "mmeijimgabbpbgpdklnllpncmdofkcpn", "name": "Screencastify", "category": "productivity", "expected": "benign"},
+    {"id": "pbmlfaiicoikhdbjagjbglnbfcbcojpj", "name": "Simplify Gmail", "category": "productivity", "expected": "benign"},
+    {"id": "fllaojicojecljbmefodhfapmkghcbnh", "name": "Google Analytics Opt-out", "category": "privacy", "expected": "benign"},
+    {"id": "inomeogfingihgjfjlpeplalcfajhgai", "name": "Chrome Remote Desktop", "category": "productivity", "expected": "benign"},
+    {"id": "blipmdconlkpinefehnmjammfjpmpbjk", "name": "Lighthouse", "category": "developer", "expected": "benign"},
+    {"id": "bfbameneiokkgbdmiekhjnmfkcnldhhm", "name": "Web Developer", "category": "developer", "expected": "benign"},
+    {"id": "kkelicaakdanhinjdeammmilcgefonfh", "name": "Window Resizer", "category": "developer", "expected": "benign"},
+    {"id": "aicmkgpgakddgnaphhhpliifpcfhicfo", "name": "Postman Interceptor", "category": "developer", "expected": "benign"},
+
     {"id": "bmnlcjabgnpnenekpadlanbbkooimhnj", "name": "PayPal Honey", "category": "shopping", "expected": "questionable",
      "note": "Publicly reported (2024) to replace creators' affiliate links with its own"},
 
@@ -57,6 +79,11 @@
     {"sample": "samples/form_grabber", "name": "[sample] Password grabber", "category": "test sample", "expected": "malicious"},
     {"sample": "samples/keylogger_minified", "name": "[sample] Keylogger, minified", "category": "test sample", "expected": "malicious"},
     {"sample": "samples/cookie_stealer_minified", "name": "[sample] Cookie stealer, minified", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/obfuscated_thief", "name": "[sample] Obfuscated cookie thief", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/search_hijacker", "name": "[sample] Search hijacker", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/ad_injector", "name": "[sample] Ad injector", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/clean_reading_ruler", "name": "[sample] Reading ruler (clean)", "category": "test sample", "expected": "benign"},
+    {"sample": "samples/clean_copy_link", "name": "[sample] Copy page link (clean)", "category": "test sample", "expected": "benign"},
     {"sample": "samples/clean_tab_counter", "name": "[sample] Tab counter (clean)", "category": "test sample", "expected": "benign"}
   ]
 }

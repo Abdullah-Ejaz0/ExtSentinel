@@ -1,0 +1,3 @@
+# Domains known to be malicious (one registrable domain per line, '#' starts a comment).
+# Works offline. Add domains from security reports, or point RISKINTEL_BLOCKLIST_FILE
+# at a larger list.

@@ -1,0 +1,46 @@
+# Well-known registrable domains that are not looked up (one per line, '#' starts a comment).
+# Data sent to them counts half (riskintel/trust.py: "well-known service").
+#
+# Rules for adding a domain:
+#   * a large organisation that runs every subdomain itself
+#   * NOT shared hosting or user content, where anyone can publish or receive data:
+#     github.io, blogspot.com, githubusercontent.com (raw user files),
+#     googleusercontent.com (also serves Google Apps Script web apps, a known data-drop
+#     route), jsdelivr.net and unpkg.com (anyone's npm/GitHub files), amazonaws.com, ...
+#   * write down why it is here; review the list when the evaluation changes
+#
+# Browser and platform vendors
+google.com
+googleapis.com
+gstatic.com
+google-analytics.com
+googletagmanager.com
+youtube.com
+microsoft.com
+live.com
+office.com
+apple.com
+mozilla.org
+firefox.com
+# Developer and CDN infrastructure
+github.com
+gitlab.com
+cloudflare.com
+cdnjs.com             # the site; the CDN itself is cdnjs.cloudflare.com
+jquery.com
+bootstrapcdn.com
+fontawesome.com
+npmjs.com
+stackoverflow.com
+# Large sites commonly linked from extensions
+wikipedia.org
+twitter.com
+x.com
+facebook.com
+instagram.com
+linkedin.com
+reddit.com
+amazon.com
+paypal.com
+# Public non-profit services
+openstreetmap.org     # OpenStreetMap Foundation: maps and place search (nominatim)

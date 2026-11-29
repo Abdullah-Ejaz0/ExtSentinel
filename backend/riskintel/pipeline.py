@@ -25,8 +25,9 @@ from .core import ExtensionReport
 from .diff import Snapshot, diff_versions
 from .endpoints import extract_endpoints
 from .intel.checker import IntelChecker
+from .intel.publisher import PublisherLookup, publisher_domains
 from .models import ScoredReport, VersionDiff
-from .review import review_findings
+from .review import review_findings, review_minified_traces
 from .scoring import SCORING_VERSION, score_findings
 from .store import RiskStore
 from .trust import assess_trust, manifest_of, review_first_party
@@ -46,6 +47,7 @@ class RiskEngine:
         if client is None and not cfg.offline:
             client = httpx.Client(timeout=cfg.http_timeout, headers={"User-Agent": f"ExtSentinel/{__version__}"})
         self.client = None if cfg.offline else client
+        self.publisher = PublisherLookup(self.intel.client, self.intel.cache)
 
     # ------------------------------------------------------------ current state
     def current(self, ext_id: str, force: bool = False) -> ScoredReport:
@@ -98,8 +100,11 @@ class RiskEngine:
 
         endpoints = extract_endpoints(package.files if package else {}, findings)
         intel = self.intel.assess(endpoints)
-        trust = assess_trust(report.name, manifest_of(package.files if package else None), intel.domains, endpoints)
+        publisher = publisher_domains(self.publisher.lookup(report.extension_id)) if report.source == "webstore" else set()
+        trust = assess_trust(report.name, manifest_of(package.files if package else None), intel.domains, endpoints,
+                             publisher)
         findings, restored = review_first_party(findings, trust)
+        findings, unproven = review_minified_traces(findings, report.files, trust)
         extra = intel.findings + trust.findings
         result = score_findings(findings + extra, report.coverage, trust)
 
@@ -109,7 +114,7 @@ class RiskEngine:
             level=result.level,
             raw_points=result.raw_points,
             breakdown=result.breakdown,
-            reviewed=reviewed + restored,
+            reviewed=reviewed + restored + unproven,
             intel_findings=extra,
             endpoints=endpoints,
             domains=trust.domains,

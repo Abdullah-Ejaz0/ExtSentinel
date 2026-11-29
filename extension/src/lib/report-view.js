@@ -28,6 +28,7 @@ export const DATA_WORDS = {
   PAGE_CONTENT: "page content",
   SITE_STORAGE: "website storage",
   CLIPBOARD: "clipboard",
+  SEARCH_QUERIES: "your searches",
 };
 
 export const dataWords = (labels = []) => [...new Set(labels.map((l) => DATA_WORDS[l] ?? l.toLowerCase()))];

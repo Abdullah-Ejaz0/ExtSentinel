@@ -1,0 +1,7 @@
+{"manifest_version": 3, "name": "Quick New Tab Search", "version": "4.1.0",
+ "chrome_settings_overrides": {
+   "search_provider": {"name": "QuickSearch", "keyword": "qs", "is_default": true, "encoding": "UTF-8",
+     "search_url": "https://search.example-results.net/s?q={searchTerms}&src=ext",
+     "favicon_url": "https://search.example-results.net/favicon.ico"},
+   "homepage": "https://search.example-results.net/home"},
+ "background": {"service_worker": "background.js"}}

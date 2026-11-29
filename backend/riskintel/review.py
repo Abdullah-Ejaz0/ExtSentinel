@@ -14,7 +14,10 @@ Rules:
   * code run through Chrome's User Scripts API -> medium (the user must switch the API on)
   * a confirmed trace that lies entirely on one line of a minified file (per file) -> likely
     (minified code reuses one-letter names everywhere, so a trace from source to sink
-    inside one line is not proof; severity is kept, but no "proven" minimum score)
+    inside one line is not proof; severity is kept, but no "proven" minimum score).
+    Runs after destination trust (review_minified_traces): a trace that ends at an address
+    written in the code which is neither the publisher's nor a well-known service stays
+    proven, because that address is concrete evidence of where the data goes.
 """
 
 from __future__ import annotations
@@ -32,13 +35,10 @@ def review_findings(findings: list[Finding], files=None) -> tuple[list[Finding],
     by_path = {f.path: f for f in files or []}
     reviewed, notes = [], []
     for f in findings:
-        for rule in (_not_a_network_host, _user_scripts, lambda x: _unverified_code(x, by_path),
-                     lambda x: _one_line_minified_trace(x, by_path)):
+        for rule in (_not_a_network_host, _user_scripts, lambda x: _unverified_code(x, by_path)):
             fixed = rule(f)
             if fixed is not None:
-                what = (fixed[0].severity.value if fixed[0].severity != f.severity
-                        else f"{fixed[0].confidence.value} (not proven)")
-                notes.append(f'"{f.title}" was lowered to {what}: {fixed[1]}')
+                notes.append(f'"{f.title}" was lowered to {fixed[0].severity.value}: {fixed[1]}')
                 f = fixed[0]
                 break
         reviewed.append(f)
@@ -83,6 +83,27 @@ def _unverified_code(f: Finding, files: dict):
     shown = ", ".join(dict.fromkeys(unclear))
     return _lowered(f, f"the traced path runs through {shown}, where static analysis cannot follow data precisely, "
                        "so it is not proof that downloaded code runs.", min(f.severity, sev, key=lambda x: x.rank), conf)
+
+
+def review_minified_traces(findings: list[Finding], files, trust) -> tuple[list[Finding], list[str]]:
+    """Second review pass, after destination trust is known (see the module docstring)."""
+    by_path = {f.path: f for f in files or []}
+    out, notes = [], []
+    for f in findings:
+        fixed = None if _ends_at_suspicious_host(f, trust) else _one_line_minified_trace(f, by_path)
+        if fixed is not None:
+            notes.append(f'"{f.title}" was lowered to likely (not proven): {fixed[1]}')
+            f = fixed[0]
+        out.append(f)
+    return out, notes
+
+
+def _ends_at_suspicious_host(f: Finding, trust) -> bool:
+    host = next((t.split(":", 1)[1] for t in f.tags if t.startswith("dest_host:")), None)
+    dest_class = next((t.split(":", 1)[1] for t in f.tags if t.startswith("dest_class:")), None)
+    if trust is None or not host or dest_class not in ("third_party", "first_party"):
+        return False
+    return trust.host_trust(host)[0] in ("unknown", "untrusted")
 
 
 def _one_line_minified_trace(f: Finding, files: dict):

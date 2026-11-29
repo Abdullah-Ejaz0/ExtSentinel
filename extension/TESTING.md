@@ -6,6 +6,8 @@
 |---|---|---|
 | `pytest -q` | `backend/` | Analysis backend + risk engine: scoring, endpoints, threat intel, diff, scans, scheduler, alerts, API. Offline; no API keys used. |
 | `npm test` | `extension/` | Extension logic (listing, scans, alerts, settings, report view, API client) and structure/security rules: minimal permissions, no inline/remote scripts, no `innerHTML`/`eval`. |
+| `python tools/evaluate.py` | `backend/` | Accuracy: audits the test set (59 Web Store extensions, 13 local samples) through the running backend and prints the false-alarm and detection rates. See `backend/evaluation/README.md`. |
+| `python tools/update_test.py` | `backend/` | A clean version and a malicious update of a sample must raise a HIGH alert (exit code 0). |
 | `npm run test:browser` | `extension/` | Loads the extension into a headless Chrome (temporary profile) and checks it end to end against the running backend: listing, a real scan, popup, dashboard filters, report page, settings, alerts, notifications, badge. Backend must be running. `SCREENSHOT_DIR=<folder>` saves screenshots. |
 
 The browser test saves and restores the backend's watchlist. A fresh Chrome profile is not empty:
@@ -31,5 +33,7 @@ Start the backend: `cd backend`, `.venv\Scripts\activate`, `uvicorn riskintel.ap
 | 12 | Settings: switch notifications off, repeat step 10 | Alert listed and counted on the badge, but no notification |
 | 13 | Install any small extension from the Chrome Web Store | It appears in the dashboard and gets a score without pressing Scan now |
 | 14 | Settings: **Delete stored results and alerts** | Dashboard shows "Not scanned yet"; Scan now fills it again |
+| 15 | Real update alert: `cd backend`, `.venv\Scripts\python.exe tools\update_test.py --show-in-extension <id of an installed extension>`, then open the dashboard | The tool prints score 2 → 75, alert HIGH. Chrome shows "[test] Page Notes became riskier" with the new cookie upload to an unknown server and the new permissions |
 
-Demo alerts are marked "[demo]" and are stored in the backend's alert list like real ones.
+Demo alerts are marked "[demo]" and test alerts "[test]". Both are stored in the backend's alert list like real ones.
+A demo alert has made-up text; a test alert is the real comparison of two analysed versions of a sample.

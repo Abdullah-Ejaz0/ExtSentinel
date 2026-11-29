@@ -5,8 +5,10 @@ same text to an unknown or freshly registered domain is how data thieves work. S
 domain an extension talks to is put in one trust group, and the scorer weighs data flows
 by it (riskintel/scoring.py, DESTINATION WEIGHTS):
 
-    own        the publisher's domain: named in the manifest (homepage_url, author) or
-               matching the extension's name (Grammarly -> grammarly.com, grammarly.io).
+    own        the publisher's domain: named in the manifest (homepage_url, author), listed
+               as the developer's website or e-mail on the Chrome Web Store page
+               (riskintel/intel/publisher.py), or matching the extension's name
+               (Grammarly -> grammarly.com, grammarly.io).
                Only if it is not young and has no bad reputation: an attacker can put
                any domain in the manifest, but not a years-old one with a clean record.
     trusted    on the allowlist of large, well-known services (data/known_good.txt)
@@ -116,15 +118,43 @@ class TrustResult:
 
 
 def assess_trust(name: str, manifest: dict | None, domains: list[DomainIntel],
-                 endpoints: list[Endpoint]) -> TrustResult:
+                 endpoints: list[Endpoint], publisher: set[str] | frozenset = frozenset()) -> TrustResult:
+    """`publisher`: domains of the developer's website and e-mail on the Web Store page."""
     declared = _manifest_domains(manifest or {})
+    store = {d for d in publisher if d not in MAIL_PROVIDERS}
     drops = _data_drops(endpoints)
     drop_domains = {registrable_domain(e.host) or e.host: label for e, label in drops}
     name_parts = _name_parts(name)
 
     for d in domains:
-        d.trust, d.trust_reason = _classify(d, declared, name_parts, drop_domains.get(d.domain))
-    return TrustResult.from_domains(domains, endpoints, _drop_findings(drops))
+        d.trust, d.trust_reason = _classify(d, declared, name_parts, drop_domains.get(d.domain), store)
+    result = TrustResult.from_domains(domains, endpoints, _drop_findings(drops))
+    result.findings += _search_findings(manifest or {}, result)
+    return result
+
+
+def _search_findings(manifest: dict, trust: TrustResult) -> list[Finding]:
+    """A replaced default search engine sends every search to its server: a data flow like any other.
+
+    The backend reports the override itself as a low manifest finding; this adds the flow, so the
+    scorer weighs it by destination (the publisher's own search engine counts little, an unknown
+    or untrusted one is high).
+    """
+    cso = manifest.get("chrome_settings_overrides")
+    provider = cso.get("search_provider") if isinstance(cso, dict) else None
+    url = provider.get("search_url") if isinstance(provider, dict) else None
+    host = urlparse(url).hostname if isinstance(url, str) and "://" in url else None
+    if not host:
+        return []
+    group, reason = trust.host_trust(host)
+    return [Finding(
+        rule_id="SEARCH_ENGINE_TAKEOVER", category=Category.EXFILTRATION, severity=Severity.HIGH,
+        confidence=Confidence.CONFIRMED, title=f"Sends everything you search for to {host}",
+        description=(f"The extension replaces your default search engine with {host}, so every search you type in "
+                     f"the address bar goes to that server ({reason}). Search hijackers earn money this way."),
+        tags=sorted({"label:SEARCH_QUERIES", "dest_class:third_party", f"dest_host:{host}",
+                     f"domain:{registrable_domain(host) or host}"}),
+    )]
 
 
 def review_first_party(findings: list[Finding], trust: TrustResult) -> tuple[list[Finding], list[str]]:
@@ -149,7 +179,8 @@ def review_first_party(findings: list[Finding], trust: TrustResult) -> tuple[lis
 
 
 # ------------------------------------------------------------------ classification
-def _classify(d: DomainIntel, declared: set[str], name_parts: set[str], drop: str | None) -> tuple[str, str]:
+def _classify(d: DomainIntel, declared: set[str], name_parts: set[str], drop: str | None,
+              store: set[str] = frozenset()) -> tuple[str, str]:
     if d.reputation in ("malicious", "suspicious"):
         return UNTRUSTED, f"flagged as {d.reputation} by {', '.join(s for s in d.sources if s != 'rdap') or 'a feed'}"
     if drop:
@@ -159,6 +190,7 @@ def _classify(d: DomainIntel, declared: set[str], name_parts: set[str], drop: st
     if d.known_good:
         return TRUSTED, "a large, well-known service"
     why = ("named in the manifest" if d.domain in declared
+           else "the developer's website on the Chrome Web Store" if d.domain in store
            else "matches the extension's name" if _matches_name(d.domain, name_parts) else None)
     if why:
         if d.age_days is not None and d.age_days < OWN_MIN_AGE_DAYS:

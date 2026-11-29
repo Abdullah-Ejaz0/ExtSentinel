@@ -33,6 +33,7 @@ DATA_WORDS = {
     "PAGE_CONTENT": "page content",
     "SITE_STORAGE": "website storage",
     "CLIPBOARD": "your clipboard",
+    "SEARCH_QUERIES": "everything you search for",
 }
 
 
