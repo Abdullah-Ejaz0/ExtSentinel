@@ -1,0 +1,62 @@
+{
+  "about": "ExtSentinel evaluation test set. 'expected' is the answer key: benign = well-known publisher, large user base, no public reports of abuse; questionable = public reports of behaviour users did not expect; unknown = not enough public information to label (scores are listed but not counted in the rates); malicious = known or built-to-be malicious (the test samples in evaluation/samples). 'installed' = in the developer's own browser.",
+  "extensions": [
+    {"id": "ddkjiahejlhfcafbddmgiahcphecmpfh", "name": "uBlock Origin Lite", "category": "ad blocker", "expected": "benign", "installed": true},
+    {"id": "cfhdojbkjhnklbpkdaibdccddilifddb", "name": "Adblock Plus", "category": "ad blocker", "expected": "benign"},
+    {"id": "gighmmpiobklfepjocnamgkkbiglidom", "name": "AdBlock", "category": "ad blocker", "expected": "benign"},
+    {"id": "mlomiejdfkolichcflejclcbmpeaniij", "name": "Ghostery", "category": "privacy", "expected": "benign"},
+    {"id": "pkehgijcmpdhfbdbbnkijodmdjhbjlgp", "name": "Privacy Badger", "category": "privacy", "expected": "benign"},
+    {"id": "bkdgflcldnnnapblkhphbgpggdiikppg", "name": "DuckDuckGo Search & Tracker Protection", "category": "privacy", "expected": "benign"},
+
+    {"id": "nngceckbapebfimnlniiiahkandclblb", "name": "Bitwarden", "category": "password manager", "expected": "benign"},
+    {"id": "hdokiejnpimakedhajhdlcegeplioahd", "name": "LastPass", "category": "password manager", "expected": "benign"},
+    {"id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa", "name": "1Password", "category": "password manager", "expected": "benign"},
+
+    {"id": "fmkadmapgofadopljbjfkapdkoienihi", "name": "React Developer Tools", "category": "developer", "expected": "benign"},
+    {"id": "nhdogjmejiglipccpnnnanhbledajbpd", "name": "Vue.js devtools", "category": "developer", "expected": "benign"},
+    {"id": "gppongmhjkpfnbhagpmjfkannfbllamg", "name": "Wappalyzer", "category": "developer", "expected": "benign"},
+    {"id": "bhlhnicpbhignbdhedgjhgdocnmhomnp", "name": "ColorZilla", "category": "developer", "expected": "benign"},
+    {"id": "bcjindcccaagfpapjjmafapmmgkkhgoa", "name": "JSON Formatter", "category": "developer", "expected": "benign"},
+    {"id": "dhdgffkkebhmkfjojejmpbldmpobfkfo", "name": "Tampermonkey", "category": "developer", "expected": "benign",
+     "note": "Runs user scripts by design, so code-loading findings are expected"},
+
+    {"id": "aapbdbdomjkkjkaonfhkkikfgjllcleb", "name": "Google Translate", "category": "productivity", "expected": "benign"},
+    {"id": "ghbmnnjooekpmoecnnnilnnbdlolhkhi", "name": "Google Docs Offline", "category": "productivity", "expected": "benign", "installed": true},
+    {"id": "lmjegmlicamnimmfhcmpkclmigmmcbeh", "name": "Application Launcher For Drive", "category": "productivity", "expected": "benign", "installed": true},
+    {"id": "gmbmikajjgmnabiglmofipeabaddhgne", "name": "Save to Google Drive", "category": "productivity", "expected": "benign"},
+    {"id": "kbfnbcaeplbcioakkpcpgfkobkghlhen", "name": "Grammarly", "category": "productivity", "expected": "benign", "installed": true,
+     "note": "Reads text typed on every site and sends it to its own servers, which is its purpose"},
+    {"id": "laookkfknpbbblfpciffpaejjkokdgca", "name": "Momentum", "category": "productivity", "expected": "benign", "installed": true},
+    {"id": "liecbddmkiiihnedobmlmillhodjkdmb", "name": "Loom", "category": "productivity", "expected": "benign"},
+    {"id": "pioclpoplcdbaefihamjohnefbikjilc", "name": "Evernote Web Clipper", "category": "productivity", "expected": "benign"},
+    {"id": "jldhpllghnbhlbpcmnajkpdmadaolakh", "name": "Todoist", "category": "productivity", "expected": "benign"},
+    {"id": "chphlpgkkbolifaimnlloiipkdnihall", "name": "OneTab", "category": "productivity", "expected": "benign"},
+    {"id": "edacconmaakjimmfgnblocblbcdcpbko", "name": "Session Buddy", "category": "productivity", "expected": "benign"},
+    {"id": "efaidnbmnnnibpcajpcglclefindmkaj", "name": "Adobe Acrobat", "category": "productivity", "expected": "benign"},
+    {"id": "eimadpbcbfnmbkopoojfekhnkhdbieeh", "name": "Dark Reader", "category": "appearance", "expected": "benign"},
+
+    {"id": "fheoggkfdfchfphceeifdbepaooicaho", "name": "McAfee WebAdvisor", "category": "security", "expected": "benign", "installed": true},
+    {"id": "gomekmidlodglbbmalcneegieacbdmki", "name": "Avast Online Security & Privacy", "category": "security", "expected": "benign"},
+
+    {"id": "gebbhagfogifgggkldgodflihgfeippi", "name": "Return YouTube Dislike", "category": "media", "expected": "benign"},
+    {"id": "mnjggcdmjocbbbhaepdhchncahnbgone", "name": "SponsorBlock", "category": "media", "expected": "benign"},
+
+    {"id": "bmnlcjabgnpnenekpadlanbbkooimhnj", "name": "PayPal Honey", "category": "shopping", "expected": "questionable",
+     "note": "Publicly reported (2024) to replace creators' affiliate links with its own"},
+
+    {"id": "jghecgabfgfdldnmbfkhmffcabddioke", "name": "Volume Master", "category": "media", "expected": "unknown"},
+    {"id": "dmghijelimhndkbmpgbldicpogfkceaj", "name": "Dark Mode", "category": "appearance", "expected": "unknown", "installed": true},
+    {"id": "aabcgdmkeabbnleenpncegpcngjpnjkc", "name": "Easy Auto Refresh", "category": "productivity", "expected": "unknown", "installed": true},
+    {"id": "plpdjbappofmfbgdmhoaabefbobddchk", "name": "Sticky Notes", "category": "productivity", "expected": "unknown", "installed": true},
+    {"id": "gipkdnbjfhjenfgehofkimpffdbkgppd", "name": "SuperFlex", "category": "productivity", "expected": "unknown", "installed": true},
+
+    {"sample": "samples/cookie_stealer", "name": "[sample] Cookie stealer", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/keylogger", "name": "[sample] Keylogger", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/remote_loader", "name": "[sample] Remote code loader", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/history_thief", "name": "[sample] History thief", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/form_grabber", "name": "[sample] Password grabber", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/keylogger_minified", "name": "[sample] Keylogger, minified", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/cookie_stealer_minified", "name": "[sample] Cookie stealer, minified", "category": "test sample", "expected": "malicious"},
+    {"sample": "samples/clean_tab_counter", "name": "[sample] Tab counter (clean)", "category": "test sample", "expected": "benign"}
+  ]
+}

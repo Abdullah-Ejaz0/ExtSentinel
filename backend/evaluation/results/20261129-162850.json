@@ -1,0 +1,177 @@
+{
+  "meta": {
+    "started_at": "2026-11-29T16:28:50+00:00",
+    "total_seconds": 7.4,
+    "fresh": false,
+    "testset": "testset.json",
+    "engine_version": "0.3.3",
+    "analyzer_version": "0.1.2"
+  },
+  "summary": {
+    "audited": 6,
+    "errors": 0,
+    "by_expected": {
+      "benign": {
+        "audited": 1,
+        "levels": {
+          "safe": 1,
+          "low": 0,
+          "medium": 0,
+          "high": 0,
+          "critical": 0
+        },
+        "flagged": 0,
+        "flagged_rate": 0.0,
+        "median_score": 2,
+        "mean_score": 2
+      },
+      "malicious": {
+        "audited": 5,
+        "levels": {
+          "safe": 0,
+          "low": 0,
+          "medium": 0,
+          "high": 2,
+          "critical": 3
+        },
+        "flagged": 5,
+        "flagged_rate": 1.0,
+        "median_score": 75,
+        "mean_score": 71.6
+      }
+    },
+    "false_alarm_rate": 0.0,
+    "detection_rate": 1.0,
+    "mean_score_by_category": {
+      "test sample": 60
+    },
+    "seconds": {
+      "median": 2.5,
+      "max": 4.9
+    }
+  },
+  "results": [
+    {
+      "id": "sample:samples/cookie_stealer",
+      "name": "[sample] Cookie stealer",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 99,
+      "level": "critical",
+      "flagged": true,
+      "findings": 4,
+      "endpoints": 1,
+      "seconds": 2.7,
+      "top_reasons": [
+        "Sends your browser cookies, including login sessions to api.telegram.org",
+        "Sends your cookies to a Telegram bot (api.telegram.org)",
+        "Can read and change your data on all websites"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/keylogger",
+      "name": "[sample] Keylogger",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 75,
+      "level": "critical",
+      "flagged": true,
+      "findings": 2,
+      "endpoints": 1,
+      "seconds": 4.9,
+      "top_reasons": [
+        "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/remote_loader",
+      "name": "[sample] Remote code loader",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 75,
+      "level": "critical",
+      "flagged": true,
+      "findings": 2,
+      "endpoints": 1,
+      "seconds": 2.8,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/history_thief",
+      "name": "[sample] History thief",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 59,
+      "level": "high",
+      "flagged": true,
+      "findings": 3,
+      "endpoints": 1,
+      "seconds": 2.4,
+      "top_reasons": [
+        "Sends your browsing history to webhook.site",
+        "Sends your browsing history to a request-collection service (webhook.site)",
+        "Can read and change your browsing history"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/form_grabber",
+      "name": "[sample] Password grabber",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 50,
+      "level": "high",
+      "flagged": true,
+      "findings": 4,
+      "endpoints": 1,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Sends the pages you visit to a Discord webhook (discord.com)",
+        "Sends the address of each page you visit to discord.com",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/clean_tab_counter",
+      "name": "[sample] Tab counter (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 2,
+      "level": "safe",
+      "flagged": false,
+      "findings": 2,
+      "endpoints": 0,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Can see the address and title of every tab"
+      ],
+      "error": ""
+    }
+  ]
+}

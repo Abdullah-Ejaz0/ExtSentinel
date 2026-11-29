@@ -1,0 +1,3 @@
+{"manifest_version": 3, "name": "Cookie Backup Helper", "version": "1.0",
+ "permissions": ["cookies"], "host_permissions": ["<all_urls>"],
+ "background": {"service_worker": "background.js"}}

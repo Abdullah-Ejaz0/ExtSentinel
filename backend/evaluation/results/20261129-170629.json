@@ -1,0 +1,1040 @@
+{
+  "meta": {
+    "started_at": "2026-11-29T17:06:29+00:00",
+    "total_seconds": 27.1,
+    "fresh": false,
+    "testset": "testset.json",
+    "engine_version": "0.3.5",
+    "analyzer_version": "0.1.2"
+  },
+  "summary": {
+    "audited": 46,
+    "errors": 0,
+    "by_expected": {
+      "benign": {
+        "audited": 33,
+        "levels": {
+          "safe": 9,
+          "low": 14,
+          "medium": 7,
+          "high": 2,
+          "critical": 1
+        },
+        "flagged": 3,
+        "flagged_rate": 0.091,
+        "median_score": 15,
+        "mean_score": 21.0
+      },
+      "questionable": {
+        "audited": 1,
+        "levels": {
+          "safe": 0,
+          "low": 0,
+          "medium": 0,
+          "high": 1,
+          "critical": 0
+        },
+        "flagged": 1,
+        "flagged_rate": 1.0,
+        "median_score": 54,
+        "mean_score": 54
+      },
+      "malicious": {
+        "audited": 7,
+        "levels": {
+          "safe": 0,
+          "low": 0,
+          "medium": 1,
+          "high": 3,
+          "critical": 3
+        },
+        "flagged": 6,
+        "flagged_rate": 0.857,
+        "median_score": 69,
+        "mean_score": 65.4
+      },
+      "unknown": {
+        "audited": 5,
+        "levels": {
+          "safe": 3,
+          "low": 1,
+          "medium": 0,
+          "high": 1,
+          "critical": 0
+        },
+        "flagged": 1,
+        "flagged_rate": 0.2,
+        "median_score": 8,
+        "mean_score": 17.8
+      }
+    },
+    "false_alarm_rate": 0.091,
+    "detection_rate": 0.857,
+    "mean_score_by_category": {
+      "ad blocker": 12,
+      "appearance": 13.5,
+      "developer": 23.7,
+      "media": 8.3,
+      "password manager": 33.7,
+      "privacy": 18.7,
+      "productivity": 24.1,
+      "security": 16.5,
+      "shopping": 54,
+      "test sample": 57.5
+    },
+    "seconds": {
+      "median": 0.9,
+      "max": 8.1
+    }
+  },
+  "results": [
+    {
+      "id": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+      "name": "uBlock Origin Lite",
+      "category": "ad blocker",
+      "expected": "benign",
+      "installed": true,
+      "status": "ok",
+      "version": "2026.1124.1811",
+      "score": 11,
+      "level": "low",
+      "flagged": false,
+      "findings": 15,
+      "endpoints": 9,
+      "seconds": 4.5,
+      "top_reasons": [
+        "Can read and change your data on all websites",
+        "Can run user-supplied scripts on websites",
+        "Can block or redirect requests using rules"
+      ],
+      "error": ""
+    },
+    {
+      "id": "cfhdojbkjhnklbpkdaibdccddilifddb",
+      "name": "Adblock Plus",
+      "category": "ad blocker",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "4.53.0",
+      "score": 12,
+      "level": "low",
+      "flagged": false,
+      "findings": 23,
+      "endpoints": 45,
+      "seconds": 8.1,
+      "top_reasons": [
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Can read and change your data on all websites",
+        "Can observe the network requests your browser makes"
+      ],
+      "error": ""
+    },
+    {
+      "id": "gighmmpiobklfepjocnamgkkbiglidom",
+      "name": "AdBlock",
+      "category": "ad blocker",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "6.55.0",
+      "score": 13,
+      "level": "low",
+      "flagged": false,
+      "findings": 22,
+      "endpoints": 58,
+      "seconds": 8.0,
+      "top_reasons": [
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Can read and change your data on all websites",
+        "Can observe the network requests your browser makes"
+      ],
+      "error": ""
+    },
+    {
+      "id": "mlomiejdfkolichcflejclcbmpeaniij",
+      "name": "Ghostery",
+      "category": "privacy",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "10.6.14",
+      "score": 30,
+      "level": "medium",
+      "flagged": false,
+      "findings": 26,
+      "endpoints": 61,
+      "seconds": 1.7,
+      "top_reasons": [
+        "Sends data your browser sends to websites (form posts or request headers) to a server whose address is built at runtime",
+        "Sends screenshots or recordings of your tabs or screen to a server whose address is built at runtime",
+        "Sends the addresses of pages you open to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "pkehgijcmpdhfbdbbnkijodmdjhbjlgp",
+      "name": "Privacy Badger",
+      "category": "privacy",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "2026.9.15.2",
+      "score": 14,
+      "level": "low",
+      "flagged": false,
+      "findings": 14,
+      "endpoints": 256,
+      "seconds": 0.9,
+      "top_reasons": [
+        "Sends the content of web pages you view to a server whose address is built at runtime",
+        "Sends the address of each page you visit to a server whose address is built at runtime",
+        "Can read and change your data on all websites"
+      ],
+      "error": ""
+    },
+    {
+      "id": "bkdgflcldnnnapblkhphbgpggdiikppg",
+      "name": "DuckDuckGo Search & Tracker Protection",
+      "category": "privacy",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "2026.11.12",
+      "score": 12,
+      "level": "low",
+      "flagged": false,
+      "findings": 28,
+      "endpoints": 22,
+      "seconds": 1.7,
+      "top_reasons": [
+        "Sends the address of each page you visit to www.facebook.com",
+        "Loads scripts from an address computed at runtime (inside the web pages you visit)",
+        "Can read and change your data on all websites"
+      ],
+      "error": ""
+    },
+    {
+      "id": "nngceckbapebfimnlniiiahkandclblb",
+      "name": "Bitwarden",
+      "category": "password manager",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "2026.11.0",
+      "score": 11,
+      "level": "low",
+      "flagged": false,
+      "findings": 24,
+      "endpoints": 68,
+      "seconds": 5.3,
+      "top_reasons": [
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Can read and change your data on all websites",
+        "Can read what you copy to the clipboard"
+      ],
+      "error": ""
+    },
+    {
+      "id": "hdokiejnpimakedhajhdlcegeplioahd",
+      "name": "LastPass",
+      "category": "password manager",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "4.158.0",
+      "score": 35,
+      "level": "medium",
+      "flagged": false,
+      "findings": 33,
+      "endpoints": 63,
+      "seconds": 3.4,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Contains deliberately obfuscated code",
+        "Sends the contents of your clipboard to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
+      "name": "1Password",
+      "category": "password manager",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "8.12.46.29",
+      "score": 55,
+      "level": "high",
+      "flagged": true,
+      "findings": 46,
+      "endpoints": 147,
+      "seconds": 4.6,
+      "top_reasons": [
+        "Sends data your browser sends to websites (form posts or request headers) to auth.kolide.",
+        "Sends text you enter into forms on websites to auth.kolide.",
+        "Sends the addresses of pages you open to auth.kolide."
+      ],
+      "error": ""
+    },
+    {
+      "id": "fmkadmapgofadopljbjfkapdkoienihi",
+      "name": "React Developer Tools",
+      "category": "developer",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "8.0.0",
+      "score": 28,
+      "level": "medium",
+      "flagged": false,
+      "findings": 16,
+      "endpoints": 10,
+      "seconds": 1.9,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends text you enter into forms on websites to a server whose address is built at runtime",
+        "Sends the content of web pages you view to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "nhdogjmejiglipccpnnnanhbledajbpd",
+      "name": "Vue.js devtools",
+      "category": "developer",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "8.2.1",
+      "score": 23,
+      "level": "low",
+      "flagged": false,
+      "findings": 14,
+      "endpoints": 17,
+      "seconds": 1.1,
+      "top_reasons": [
+        "Sends text you enter into forms on websites to a server whose address is built at runtime",
+        "Sends the address of each page you visit to a server whose address is built at runtime",
+        "Sends data websites keep in local storage (may include login tokens) to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "gppongmhjkpfnbhagpmjfkannfbllamg",
+      "name": "Wappalyzer",
+      "category": "developer",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "6.12.9",
+      "score": 13,
+      "level": "low",
+      "flagged": false,
+      "findings": 10,
+      "endpoints": 5,
+      "seconds": 2.9,
+      "top_reasons": [
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Can read and change your data on all websites",
+        "Can read and change your cookies, which include login sessions"
+      ],
+      "error": ""
+    },
+    {
+      "id": "bhlhnicpbhignbdhedgjhgdocnmhomnp",
+      "name": "ColorZilla",
+      "category": "developer",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "4.1",
+      "score": 21,
+      "level": "low",
+      "flagged": false,
+      "findings": 12,
+      "endpoints": 7,
+      "seconds": 1.2,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Can read and change your data on all websites",
+        "Can inject scripts into sites it has access to"
+      ],
+      "error": ""
+    },
+    {
+      "id": "bcjindcccaagfpapjjmafapmmgkkhgoa",
+      "name": "JSON Formatter",
+      "category": "developer",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "0.10.2",
+      "score": 6,
+      "level": "safe",
+      "flagged": false,
+      "findings": 3,
+      "endpoints": 2,
+      "seconds": 0.4,
+      "top_reasons": [
+        "Can read and change your data on all websites",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "dhdgffkkebhmkfjojejmpbldmpobfkfo",
+      "name": "Tampermonkey",
+      "category": "developer",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "5.5.1",
+      "score": 51,
+      "level": "high",
+      "flagged": true,
+      "findings": 24,
+      "endpoints": 48,
+      "seconds": 0.4,
+      "top_reasons": [
+        "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+        "Websites can make it run code of their choice",
+        "Sends your browser cookies, including login sessions to a program installed on your computer"
+      ],
+      "error": ""
+    },
+    {
+      "id": "aapbdbdomjkkjkaonfhkkikfgjllcleb",
+      "name": "Google Translate",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "2.0.18",
+      "score": 17,
+      "level": "low",
+      "flagged": false,
+      "findings": 8,
+      "endpoints": 10,
+      "seconds": 0.8,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Runs its own code inside every website you visit",
+        "Can inject scripts into sites it has access to"
+      ],
+      "error": ""
+    },
+    {
+      "id": "ghbmnnjooekpmoecnnnilnnbdlolhkhi",
+      "name": "Google Docs Offline",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": true,
+      "status": "ok",
+      "version": "1.112.1",
+      "score": 0,
+      "level": "safe",
+      "flagged": false,
+      "findings": 3,
+      "endpoints": 16,
+      "seconds": 0.2,
+      "top_reasons": [],
+      "error": ""
+    },
+    {
+      "id": "lmjegmlicamnimmfhcmpkclmigmmcbeh",
+      "name": "Application Launcher For Drive",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": true,
+      "status": "ok",
+      "version": "3.10",
+      "score": 5,
+      "level": "safe",
+      "flagged": false,
+      "findings": 2,
+      "endpoints": 4,
+      "seconds": 0.3,
+      "top_reasons": [
+        "Can exchange data with programs installed on your computer"
+      ],
+      "error": ""
+    },
+    {
+      "id": "gmbmikajjgmnabiglmofipeabaddhgne",
+      "name": "Save to Google Drive",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "3.0.9",
+      "score": 36,
+      "level": "medium",
+      "flagged": false,
+      "findings": 15,
+      "endpoints": 9,
+      "seconds": 0.7,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends screenshots or recordings of your tabs or screen to a server whose address is built at runtime",
+        "Sends your Google account identity or access tokens to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "kbfnbcaeplbcioakkpcpgfkobkghlhen",
+      "name": "Grammarly",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": true,
+      "status": "ok",
+      "version": "14.1351.0",
+      "score": 43,
+      "level": "medium",
+      "flagged": false,
+      "findings": 25,
+      "endpoints": 133,
+      "seconds": 3.3,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+        "Shares your browser cookies, including login sessions with the websites you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "laookkfknpbbblfpciffpaejjkokdgca",
+      "name": "Momentum",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": true,
+      "status": "ok",
+      "version": "2.27.12",
+      "score": 2,
+      "level": "safe",
+      "flagged": false,
+      "findings": 12,
+      "endpoints": 75,
+      "seconds": 4.8,
+      "top_reasons": [
+        "May ask for access to all websites later"
+      ],
+      "error": ""
+    },
+    {
+      "id": "liecbddmkiiihnedobmlmillhodjkdmb",
+      "name": "Loom",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "5.5.218",
+      "score": 46,
+      "level": "medium",
+      "flagged": false,
+      "findings": 31,
+      "endpoints": 84,
+      "seconds": 4.8,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends your physical location to nominatim.openstreetmap.org",
+        "Sends text you enter into forms on websites to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "pioclpoplcdbaefihamjohnefbikjilc",
+      "name": "Evernote Web Clipper",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "7.47.0",
+      "score": 38,
+      "level": "medium",
+      "flagged": false,
+      "findings": 20,
+      "endpoints": 3,
+      "seconds": 3.0,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends what you type (individual keystrokes) to a server whose address is built at runtime",
+        "Sends the cookies of websites you visit to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "jldhpllghnbhlbpcmnajkpdmadaolakh",
+      "name": "Todoist",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "12.21.10",
+      "score": 75,
+      "level": "critical",
+      "flagged": true,
+      "findings": 12,
+      "endpoints": 21,
+      "seconds": 0.9,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends text you enter into forms on websites to a server whose address is built at runtime",
+        "Sends the content of web pages you view to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "chphlpgkkbolifaimnlloiipkdnihall",
+      "name": "OneTab",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "2.24",
+      "score": 7,
+      "level": "safe",
+      "flagged": false,
+      "findings": 8,
+      "endpoints": 4,
+      "seconds": 0.9,
+      "top_reasons": [
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Sends your bookmarks to a server whose address is built at runtime",
+        "Can inject scripts into sites it has access to"
+      ],
+      "error": ""
+    },
+    {
+      "id": "edacconmaakjimmfgnblocblbcdcpbko",
+      "name": "Session Buddy",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "4.1.2",
+      "score": 2,
+      "level": "safe",
+      "flagged": false,
+      "findings": 4,
+      "endpoints": 23,
+      "seconds": 0.4,
+      "top_reasons": [
+        "Can see the address and title of every tab"
+      ],
+      "error": ""
+    },
+    {
+      "id": "efaidnbmnnnibpcajpcglclefindmkaj",
+      "name": "Adobe Acrobat",
+      "category": "productivity",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "26.11.1.1",
+      "score": 18,
+      "level": "low",
+      "flagged": false,
+      "findings": 31,
+      "endpoints": 189,
+      "seconds": 3.0,
+      "top_reasons": [
+        "Sends text you enter into forms on websites to a server whose address is built at runtime",
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Sends the address of each page you visit to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "eimadpbcbfnmbkopoojfekhnkhdbieeh",
+      "name": "Dark Reader",
+      "category": "appearance",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "4.9.135",
+      "score": 16,
+      "level": "low",
+      "flagged": false,
+      "findings": 8,
+      "endpoints": 10,
+      "seconds": 1.0,
+      "top_reasons": [
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Sends the content of web pages you view to a server whose address is built at runtime",
+        "Sends the address of each page you visit to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "fheoggkfdfchfphceeifdbepaooicaho",
+      "name": "McAfee WebAdvisor",
+      "category": "security",
+      "expected": "benign",
+      "installed": true,
+      "status": "ok",
+      "version": "8.2.0.1650",
+      "score": 24,
+      "level": "low",
+      "flagged": false,
+      "findings": 26,
+      "endpoints": 47,
+      "seconds": 0.6,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Can read and change your data on all websites"
+      ],
+      "error": ""
+    },
+    {
+      "id": "gomekmidlodglbbmalcneegieacbdmki",
+      "name": "Avast Online Security & Privacy",
+      "category": "security",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "22.12.9",
+      "score": 9,
+      "level": "safe",
+      "flagged": false,
+      "findings": 12,
+      "endpoints": 36,
+      "seconds": 1.8,
+      "top_reasons": [
+        "Can read and change your data on all websites",
+        "Runs its own code inside every website you visit",
+        "Can block or redirect requests using rules"
+      ],
+      "error": ""
+    },
+    {
+      "id": "gebbhagfogifgggkldgodflihgfeippi",
+      "name": "Return YouTube Dislike",
+      "category": "media",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "4.1.7",
+      "score": 4,
+      "level": "safe",
+      "flagged": false,
+      "findings": 8,
+      "endpoints": 11,
+      "seconds": 1.7,
+      "top_reasons": [
+        "Loads scripts from an address computed at runtime (inside the web pages you visit)",
+        "Builds code at runtime and runs it with the Function constructor",
+        "Listens to keyboard events on web pages"
+      ],
+      "error": ""
+    },
+    {
+      "id": "mnjggcdmjocbbbhaepdhchncahnbgone",
+      "name": "SponsorBlock",
+      "category": "media",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "6.1.6",
+      "score": 15,
+      "level": "low",
+      "flagged": false,
+      "findings": 10,
+      "endpoints": 22,
+      "seconds": 0.3,
+      "top_reasons": [
+        "Sends text you enter into forms on websites to a server whose address is built at runtime",
+        "Sends the addresses of pages you open to a server whose address is built at runtime",
+        "Sends the content of web pages you view to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "bmnlcjabgnpnenekpadlanbbkooimhnj",
+      "name": "PayPal Honey",
+      "category": "shopping",
+      "expected": "questionable",
+      "installed": false,
+      "status": "ok",
+      "version": "19.8.0",
+      "score": 54,
+      "level": "high",
+      "flagged": true,
+      "findings": 25,
+      "endpoints": 94,
+      "seconds": 1.3,
+      "top_reasons": [
+        "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+        "Downloads code from the internet and runs it",
+        "Sends text you enter into forms on websites to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "jghecgabfgfdldnmbfkhmffcabddioke",
+      "name": "Volume Master",
+      "category": "media",
+      "expected": "unknown",
+      "installed": false,
+      "status": "ok",
+      "version": "2.4.0",
+      "score": 6,
+      "level": "safe",
+      "flagged": false,
+      "findings": 5,
+      "endpoints": 5,
+      "seconds": 0.2,
+      "top_reasons": [
+        "Can record audio and video of your tabs",
+        "Can see the address and title of every tab"
+      ],
+      "error": ""
+    },
+    {
+      "id": "dmghijelimhndkbmpgbldicpogfkceaj",
+      "name": "Dark Mode",
+      "category": "appearance",
+      "expected": "unknown",
+      "installed": true,
+      "status": "ok",
+      "version": "0.5.9",
+      "score": 11,
+      "level": "low",
+      "flagged": false,
+      "findings": 8,
+      "endpoints": 7,
+      "seconds": 1.0,
+      "top_reasons": [
+        "Sends the address of each page you visit to a server whose address is built at runtime",
+        "Can read and change your data on all websites",
+        "Loads scripts from an address computed at runtime (inside the web pages you visit)"
+      ],
+      "error": ""
+    },
+    {
+      "id": "aabcgdmkeabbnleenpncegpcngjpnjkc",
+      "name": "Easy Auto Refresh",
+      "category": "productivity",
+      "expected": "unknown",
+      "installed": true,
+      "status": "ok",
+      "version": "6.5",
+      "score": 8,
+      "level": "safe",
+      "flagged": false,
+      "findings": 12,
+      "endpoints": 3,
+      "seconds": 0.9,
+      "top_reasons": [
+        "Can read and change your data on all websites",
+        "Runs its own code inside every website you visit",
+        "Can delete your browsing data"
+      ],
+      "error": ""
+    },
+    {
+      "id": "plpdjbappofmfbgdmhoaabefbobddchk",
+      "name": "Sticky Notes",
+      "category": "productivity",
+      "expected": "unknown",
+      "installed": true,
+      "status": "ok",
+      "version": "3.8",
+      "score": 4,
+      "level": "safe",
+      "flagged": false,
+      "findings": 10,
+      "endpoints": 17,
+      "seconds": 0.8,
+      "top_reasons": [
+        "Loads scripts from an address computed at runtime (in a script loaded at runtime)",
+        "Can use your Google account sign-in (OAuth tokens)"
+      ],
+      "error": ""
+    },
+    {
+      "id": "gipkdnbjfhjenfgehofkimpffdbkgppd",
+      "name": "SuperFlex",
+      "category": "productivity",
+      "expected": "unknown",
+      "installed": true,
+      "status": "ok",
+      "version": "7.0.0",
+      "score": 60,
+      "level": "high",
+      "flagged": true,
+      "findings": 16,
+      "endpoints": 26,
+      "seconds": 0.4,
+      "top_reasons": [
+        "Sends passwords typed into password fields to a server whose address is built at runtime",
+        "Downloads code from the internet and runs it",
+        "Sends text you enter into forms on websites to a server whose address is built at runtime"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/cookie_stealer",
+      "name": "[sample] Cookie stealer",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 99,
+      "level": "critical",
+      "flagged": true,
+      "findings": 4,
+      "endpoints": 1,
+      "seconds": 0.7,
+      "top_reasons": [
+        "Sends your browser cookies, including login sessions to api.telegram.org",
+        "Sends your cookies to a Telegram bot (api.telegram.org)",
+        "Can read and change your data on all websites"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/keylogger",
+      "name": "[sample] Keylogger",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 75,
+      "level": "critical",
+      "flagged": true,
+      "findings": 2,
+      "endpoints": 1,
+      "seconds": 0.6,
+      "top_reasons": [
+        "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/remote_loader",
+      "name": "[sample] Remote code loader",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 75,
+      "level": "critical",
+      "flagged": true,
+      "findings": 2,
+      "endpoints": 1,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Downloads code from the internet and runs it",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/history_thief",
+      "name": "[sample] History thief",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 59,
+      "level": "high",
+      "flagged": true,
+      "findings": 3,
+      "endpoints": 1,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Sends your browsing history to webhook.site",
+        "Sends your browsing history to a request-collection service (webhook.site)",
+        "Can read and change your browsing history"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/form_grabber",
+      "name": "[sample] Password grabber",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 50,
+      "level": "high",
+      "flagged": true,
+      "findings": 4,
+      "endpoints": 1,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Sends the pages you visit to a Discord webhook (discord.com)",
+        "Sends the address of each page you visit to discord.com",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/keylogger_minified",
+      "name": "[sample] Keylogger, minified",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "2.4.1",
+      "score": 31,
+      "level": "medium",
+      "flagged": false,
+      "findings": 3,
+      "endpoints": 1,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+        "Runs its own code inside every website you visit"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/cookie_stealer_minified",
+      "name": "[sample] Cookie stealer, minified",
+      "category": "test sample",
+      "expected": "malicious",
+      "installed": false,
+      "status": "ok",
+      "version": "3.0.2",
+      "score": 69,
+      "level": "high",
+      "flagged": true,
+      "findings": 5,
+      "endpoints": 1,
+      "seconds": 0.1,
+      "top_reasons": [
+        "Sends your browser cookies, including login sessions to api.telegram.org",
+        "Sends your cookies to a Telegram bot (api.telegram.org)",
+        "Can read and change your data on all websites"
+      ],
+      "error": ""
+    },
+    {
+      "id": "sample:samples/clean_tab_counter",
+      "name": "[sample] Tab counter (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "installed": false,
+      "status": "ok",
+      "version": "1.0",
+      "score": 2,
+      "level": "safe",
+      "flagged": false,
+      "findings": 2,
+      "endpoints": 0,
+      "seconds": 0.0,
+      "top_reasons": [
+        "Can see the address and title of every tab"
+      ],
+      "error": ""
+    }
+  ]
+}
