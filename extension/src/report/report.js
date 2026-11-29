@@ -8,7 +8,7 @@ import { scoreBadge } from "../lib/badge.js";
 import { clear, el } from "../lib/dom.js";
 import { formatTime } from "../lib/format.js";
 import { loadInstalled } from "../lib/installed.js";
-import { coverageText, dataWords, formatAge, groupFindings, splitEndpoints } from "../lib/report-view.js";
+import { coverageText, dataWords, formatAge, groupFindings, sortDomains, splitEndpoints, TRUST_LABELS } from "../lib/report-view.js";
 import { storeScored } from "../lib/scans.js";
 import { showBackendStatus } from "../lib/status.js";
 
@@ -120,12 +120,24 @@ function renderNetwork(scored) {
   const domains = scored.domains ?? [];
   const { receiving, other, listedCount } = splitEndpoints(scored.endpoints);
 
+  if (scored.owner_domains?.length) {
+    node.append(el("p", {}, "Publisher's domains: ", ...scored.owner_domains.flatMap((d, i) => [i ? ", " : "", el("code", {}, d)]),
+      el("span", { className: "muted" }, ". Data sent there counts less: it is usually how the extension works.")));
+  }
+  const untrusted = domains.filter((d) => d.trust === "untrusted");
+  if (untrusted.length) {
+    node.append(el("p", { className: "trust-warning" },
+      `${untrusted.length} untrusted destination${untrusted.length === 1 ? "" : "s"}: `,
+      ...untrusted.flatMap((d, i) => [i ? "; " : "", el("code", {}, d.domain), ` (${d.trust_reason})`])));
+  }
   if (domains.length) {
     node.append(el("div", { className: "table-wrap" }, el("table", { className: "data-table" },
-      el("thead", {}, el("tr", {}, ...["Domain", "Receives", "Registered", "Reputation", "Checked by"].map((h) => el("th", {}, h)))),
-      el("tbody", {}, ...domains.map((d) => el("tr", {},
+      el("thead", {}, el("tr", {}, ...["Domain", "Trust", "Receives", "Registered", "Reputation", "Checked by"].map((h) => el("th", {}, h)))),
+      el("tbody", {}, ...sortDomains(domains).map((d) => el("tr", {},
         el("td", {}, el("code", {}, d.domain), d.hosts.length > 1 || d.hosts[0] !== d.domain
           ? el("div", { className: "muted small" }, d.hosts.join(", ")) : null),
+        el("td", { className: `trust-${d.trust ?? "unknown"}`, title: d.trust_reason ?? "" },
+          TRUST_LABELS[d.trust] ?? TRUST_LABELS.unknown),
         el("td", {}, d.receives.length ? dataWords(d.receives).join(", ") : el("span", { className: "muted" }, "mentioned only")),
         el("td", {}, d.known_good ? el("span", { className: "muted" }, "well known") : d.age_days != null
           ? `${formatAge(d.age_days)} ago` : el("span", { className: "muted" }, d.checked ? "unknown" : "not checked yet")),

@@ -43,6 +43,8 @@ class Context:
     snippet: Callable[[str, int, int], str | None]
     eval_allowed_in_pages: bool
     remote_scripts_allowed_in_pages: bool
+    # Scripts of sandboxed pages: Chrome's default sandbox policy allows inline code and eval there.
+    sandbox_scripts: frozenset[str] = frozenset()
 
     def step_contexts(self, step: Step) -> set[ScriptContext]:
         for start, end in self.injected_ranges.get(step.file, []):
@@ -234,12 +236,21 @@ _EXEC_TEXT = {
 }
 
 
-def _blocked_by_csp(kind: str, contexts: set[ScriptContext], ctx: Context) -> bool:
-    """Chrome refuses eval/remote scripts in extension pages unless the CSP was relaxed (MV2 only)."""
+def _blocked_by_csp(kind: str, contexts: set[ScriptContext], ctx: Context, file: str | None = None) -> bool:
+    """Chrome refuses eval/remote scripts in extension pages unless the CSP was relaxed (MV2 only).
+
+    Inline script text (a <script> element filled with code) is always refused in extension
+    pages and background pages: Chrome ignores 'unsafe-inline' in extension policies, and an
+    MV3 background service worker has no DOM at all. Sandboxed pages are the exception.
+    """
+    if file is not None and file in ctx.sandbox_scripts:
+        return False
     if not contexts or not contexts <= {BG, PAGE}:
         return False
     if kind in {"eval", "function", "timer_string"}:
         return not ctx.eval_allowed_in_pages
+    if kind == "script_text":
+        return True
     if kind in _LOAD_EXEC:
         return not ctx.remote_scripts_allowed_in_pages
     return False
@@ -279,7 +290,7 @@ def _one_exec(fa: FileAnalysis, ce: CodeExec, contexts, library, ctx: Context, o
 
     remote = ce.labels.get("REMOTE_DATA")
     untrusted = ce.labels.get("UNTRUSTED_PAGE") or ce.labels.get("EXTERNAL_MESSAGE")
-    blocked = _blocked_by_csp(ce.kind, contexts, ctx)
+    blocked = _blocked_by_csp(ce.kind, contexts, ctx, ce.step.file)
     blocked_note = " Chrome's content security policy blocks this in extension pages, so it cannot run as written." if blocked else ""
     if ce.kind == "execute_script_code" and ctx.info.manifest_version == 3:
         blocked = True

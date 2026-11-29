@@ -54,6 +54,8 @@ class DomainIntel(BaseModel):
     reputation: str = Field(default="unknown", description="malicious | suspicious | clean | unknown")
     sources: list[str] = Field(default_factory=list, description="Feeds that gave an answer")
     checked: bool = Field(default=True, description="False when the lookup limit was reached; checked on a later scan")
+    trust: str = Field(default="unknown", description="own | trusted | unknown | untrusted (see riskintel/trust.py)")
+    trust_reason: str = Field(default="", description="Why it is in that trust group, in plain words")
 
 
 class ScoreItem(BaseModel):
@@ -92,6 +94,9 @@ class ScoredReport(BaseModel):
     )
     endpoints: list[Endpoint] = Field(default_factory=list)
     domains: list[DomainIntel] = Field(default_factory=list)
+    owner_domains: list[str] = Field(
+        default_factory=list, description="Domains judged to belong to the extension's publisher (riskintel/trust.py)"
+    )
     warnings: list[str] = Field(default_factory=list)
     scoring_version: str
     engine_version: str = Field(default="", description="riskintel version that produced this report")
@@ -164,6 +169,9 @@ class VersionDiff(BaseModel):
     removed_endpoints: list[str] = Field(default_factory=list)
     new_data_destinations: list[str] = Field(
         default_factory=list, description="Hosts that receive data (or new kinds of data) only in the new version"
+    )
+    new_untrusted_destinations: list[str] = Field(
+        default_factory=list, description="New hosts in the untrusted group (riskintel/trust.py), with or without data"
     )
     new_findings: list[Finding] = Field(
         default_factory=list, description="Behaviour that is new or more severe than in the older version"

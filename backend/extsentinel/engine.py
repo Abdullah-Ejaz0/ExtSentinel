@@ -135,6 +135,23 @@ class _Analysis:
                 self.scripts[name] = _Script(name, "\n" * (line - 1) + code, real, len(code))
             self.contexts.setdefault(name, set()).add(ctx)
 
+    def sandbox_scripts(self) -> frozenset[str]:
+        """Scripts (files and inline blocks) of the manifest's sandboxed pages."""
+        sandbox = self.info.raw.get("sandbox")
+        pages = sandbox.get("pages") if isinstance(sandbox, dict) else None
+        found: set[str] = set()
+        for page in pages if isinstance(pages, list) else []:
+            real = self.pkg.find(page) if isinstance(page, str) else None
+            if real is None:
+                continue
+            parsed = page_scripts(self.pkg.text(real) or "")
+            for src, _line in parsed.srcs:
+                target = self.pkg.resolve_ref(real, src)
+                if target:
+                    found.add(target)
+            found.update(f"{real}#inline{i}" for i in range(1, len(parsed.inline) + 1))
+        return frozenset(found)
+
     def propagate_references(self) -> None:
         """Runtime references discovered in code: executeScript files are content scripts;
         importScripts / ES imports share the importer's context."""
@@ -274,6 +291,7 @@ def analyze_package(
         snippet=a.snippet,
         eval_allowed_in_pages=a.info.manifest_version == 2 and "'unsafe-eval'" in csp_text,
         remote_scripts_allowed_in_pages=a.info.manifest_version == 2 and bool(re.search(r"script-src[^;]*https?:", csp_text)),
+        sandbox_scripts=a.sandbox_scripts(),
     )
     analyses = list(a.analyses.values())
 

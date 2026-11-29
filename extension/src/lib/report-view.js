@@ -77,3 +77,18 @@ export function coverageText(coverage) {
   if (coverage.library_files?.length) parts.push(`${coverage.library_files.length} known libraries`);
   return parts.join(" · ");
 }
+
+/** Trust groups of destinations (backend riskintel/trust.py), in plain words. */
+export const TRUST_LABELS = {
+  untrusted: "Untrusted",
+  unknown: "Not linked to the publisher",
+  trusted: "Well-known service",
+  own: "Publisher's own",
+};
+const TRUST_ORDER = Object.keys(TRUST_LABELS);
+
+/** Untrusted domains first, then by trust group; within a group, data receivers first. */
+export function sortDomains(domains = []) {
+  const rank = (d) => { const i = TRUST_ORDER.indexOf(d.trust); return i < 0 ? 1 : i; };
+  return [...domains].sort((a, b) => rank(a) - rank(b) || (b.receives?.length ? 1 : 0) - (a.receives?.length ? 1 : 0));
+}

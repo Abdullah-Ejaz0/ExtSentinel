@@ -59,3 +59,7 @@ summary { cursor: pointer; color: var(--accent); }
 .perm-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .perm-list li { font-family: var(--mono); font-size: 12px; padding: 2px 8px; border: 1px solid var(--border); border-radius: 6px; overflow-wrap: anywhere; }
 .change-list { margin: 0; padding-left: 18px; }
+.trust-untrusted { color: var(--critical); font-weight: 700; }
+.trust-own, .trust-trusted { color: var(--safe); }
+.trust-unknown { color: var(--muted); }
+.trust-warning { border-left: 3px solid var(--critical); padding-left: 8px; }

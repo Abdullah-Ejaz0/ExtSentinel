@@ -17,6 +17,7 @@ separates the two and reports measured signals, not a guess:
 from __future__ import annotations
 
 import base64
+import json
 import binascii
 import math
 import re
@@ -100,7 +101,7 @@ def analyze_text(text: str) -> ObfuscationResult:
             continue
         if _B64_RE.match(s):
             decoded = _try_b64(s)
-            if decoded and _CODE_HINT_RE.search(decoded) and _printable_ratio(decoded) > 0.9:
+            if decoded and _CODE_HINT_RE.search(decoded) and _printable_ratio(decoded) > 0.9 and not _is_json(decoded):
                 res.encoded_payloads.append((_line_of(text, sm.start()), decoded[:120]))
                 continue
         if len(s) >= 80 and shannon_entropy(s) >= 5.2:
@@ -111,6 +112,15 @@ def analyze_text(text: str) -> ObfuscationResult:
     if high_entropy >= 5:
         res.signals.append(f"{high_entropy} long high-entropy string literals (packed or encrypted data)")
     return res
+
+
+def _is_json(s: str) -> bool:
+    """Encoded JSON is data (settings, key lists), not code, even if it contains words like 'chrome'."""
+    try:
+        json.loads(s)
+    except ValueError:
+        return False
+    return True
 
 
 def _try_b64(s: str) -> str | None:

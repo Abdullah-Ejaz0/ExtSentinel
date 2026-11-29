@@ -1,6 +1,6 @@
 """The risk pipeline: one place that runs every step in order.
 
-    backend report ─► review ─► endpoints ─► threat intel ─► score ─► ScoredReport
+    backend report ─► review ─► endpoints ─► threat intel ─► destination trust ─► score ─► ScoredReport
     two stored versions ─► (pipeline each) ─► diff ─► VersionDiff
 
 Each step is its own module; this file only wires them together. To change
@@ -29,6 +29,7 @@ from .models import ScoredReport, VersionDiff
 from .review import review_findings
 from .scoring import SCORING_VERSION, score_findings
 from .store import RiskStore
+from .trust import assess_trust, manifest_of, review_first_party
 from .updates import latest_version
 
 
@@ -91,13 +92,16 @@ class RiskEngine:
 
     # ------------------------------------------------------------ scoring
     def score_report(self, report: ExtensionReport) -> ScoredReport:
-        findings, reviewed = review_findings(report.findings)
+        findings, reviewed = review_findings(report.findings, report.files)
         package = core.load_package(report.extension_id, report.version)
         warnings = [] if package else ["The package was not stored; endpoints come from traced data flows only."]
 
         endpoints = extract_endpoints(package.files if package else {}, findings)
         intel = self.intel.assess(endpoints)
-        result = score_findings(findings + intel.findings, report.coverage)
+        trust = assess_trust(report.name, manifest_of(package.files if package else None), intel.domains, endpoints)
+        findings, restored = review_first_party(findings, trust)
+        extra = intel.findings + trust.findings
+        result = score_findings(findings + extra, report.coverage, trust)
 
         return ScoredReport(
             report=report.model_copy(update={"findings": findings}),
@@ -105,10 +109,11 @@ class RiskEngine:
             level=result.level,
             raw_points=result.raw_points,
             breakdown=result.breakdown,
-            reviewed=reviewed,
-            intel_findings=intel.findings,
+            reviewed=reviewed + restored,
+            intel_findings=extra,
             endpoints=endpoints,
-            domains=intel.domains,
+            domains=trust.domains,
+            owner_domains=trust.owner_domains,
             warnings=result.warnings + intel.warnings + warnings,
             scoring_version=result.scoring_version,
             engine_version=__version__,
@@ -141,4 +146,4 @@ class RiskEngine:
         s = self.store.load_scored(ext_id, version)
         if s is None or not self._still_valid(s, report):
             s = self._score_and_save(report)
-        return Snapshot(s.report, s.endpoints, s.intel_findings, s.score)
+        return Snapshot(s.report, s.endpoints, s.intel_findings, s.score, s.domains)

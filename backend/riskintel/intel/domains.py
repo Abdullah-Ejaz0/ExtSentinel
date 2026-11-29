@@ -26,3 +26,8 @@ def load_domain_list(path: Path) -> set[str]:
         if entry:
             domains.add(entry)
     return domains
+
+
+def domain_label(domain: str) -> str:
+    """The name part of a domain without its suffix: joinhoney.com -> joinhoney, a.b.co.uk -> b."""
+    return _extract(domain).domain or ""

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { coverageText, dataWords, formatAge, groupFindings, splitEndpoints } from "../src/lib/report-view.js";
+import { coverageText, dataWords, formatAge, groupFindings, sortDomains, splitEndpoints, TRUST_LABELS } from "../src/lib/report-view.js";
 import { loadResults, storeScored } from "../src/lib/scans.js";
 
 const f = (category, severity, title = `${category} ${severity}`) => ({ category, severity, title, evidence: [] });
@@ -54,4 +54,17 @@ test("storeScored keeps the dashboard result in step with a fetched report", asy
   }, storage);
   const r = (await loadResults(storage))["a".repeat(32)];
   assert.deepEqual([r.score, r.level, r.version, r.reasons], [76, "critical", "2.0", ["Sends cookies", "Can read cookies"]]);
+});
+
+test("domains: untrusted first, then by trust group, data receivers first within a group", () => {
+  const sorted = sortDomains([
+    { domain: "own.com", trust: "own", receives: [] },
+    { domain: "g.com", trust: "trusted", receives: [] },
+    { domain: "x.com", trust: "unknown", receives: [] },
+    { domain: "y.com", trust: "unknown", receives: ["COOKIES"] },
+    { domain: "bad.xyz", trust: "untrusted", receives: [] },
+    { domain: "old.com" }, // stored before trust existed: treated as unknown
+  ]);
+  assert.deepEqual(sorted.map((d) => d.domain), ["bad.xyz", "y.com", "x.com", "old.com", "g.com", "own.com"]);
+  assert.equal(TRUST_LABELS.own, "Publisher's own");
 });
