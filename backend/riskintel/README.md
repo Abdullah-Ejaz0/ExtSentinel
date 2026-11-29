@@ -1,13 +1,16 @@
 # riskintel – risk engine
 
-Builds on the analysis backend (`extsentinel/`, by Abdullah) **without modifying it**.
+Builds on the analysis backend (`extsentinel/`, by Abdullah) and uses it as a library.
 It turns an analysis report into a 0–100 risk score with a reason for every point,
-checks the domains an extension talks to, and compares extension versions.
+judges where an extension's data goes, checks those domains, and compares extension versions.
 
 ```
-backend report ─► review ─► endpoints ─► threat intel ─► score ─► ScoredReport
+backend report ─► review ─► endpoints ─► threat intel ─► destination trust ─► review (2) ─► score ─► ScoredReport
 two stored versions ─► (pipeline for each) ─► diff ─► VersionDiff
 ```
+
+Changes to the backend itself are kept to clear bugs found in the evaluation, each with a test in
+`tests/test_engine.py` (see `evaluation/findings.md`).
 
 ## Separation from the backend
 
@@ -21,9 +24,10 @@ two stored versions ─► (pipeline for each) ─► diff ─► VersionDiff
 |---|---|---|
 | `core.py` | Adapter to the backend | – |
 | `models.py` | Output shapes: `ScoredReport`, `Endpoint`, `DomainIntel`, `VersionDiff` | – |
-| `review.py` | Visible corrections of backend false positives (lowered to info, reason recorded) | correction rules |
+| `review.py` | Visible corrections of backend false positives (reason recorded in `reviewed`) | correction rules |
+| `trust.py` | Destination trust: publisher's own / well-known / unknown / untrusted; data-drop services; search takeover | trust rules, generic words |
 | `endpoints.py` | Every network host in the package, merged with traced data flows | noise domains, scanned files |
-| `intel/` | Domain age (RDAP), reputation (blocklist, Safe Browsing, VirusTotal), cache | `intel/findings.py` thresholds |
+| `intel/` | Domain age (RDAP), reputation (blocklist, Safe Browsing, VirusTotal), publisher from the Web Store page, cache | `intel/findings.py` thresholds |
 | `scoring.py` | Findings → score, level, breakdown | `WEIGHTS` block |
 | `diff.py` | Version comparison and alert level | `ALERT RULES` block |
 | `pipeline.py` | Runs the steps in order; cheap "current version" logic | step order |
@@ -80,11 +84,32 @@ uvicorn riskintel.api:app --port 8000       # backend routes + risk routes + sch
 
 ## How the score works
 
-`points = severity (critical 50, high 25, medium 10, low 3) × confidence (1 / 0.6 / 0.3)`,
-halved for capability-only findings (permissions), ×0.6 when the destination is built at runtime,
-halved again for each repeat of the same rule. A confirmed critical finding guarantees at least 75,
-a confirmed high one at least 50. Capped at 100. Levels: safe < 10 ≤ low < 25 ≤ medium < 50 ≤ high < 75 ≤ critical.
+Per finding: `points = severity (critical 50, high 25, medium 10, low 3) × confidence (1 / 0.6 / 0.3)`,
+× 0.5 for capability-only findings (permissions), × the destination factor for data flows, and × 0.5 for
+each repeat of the same rule.
+
+| Destination of a data flow (`trust.py`) | Factor |
+|---|---|
+| Publisher's own domain (manifest, Web Store developer website/e-mail, or the extension's name; at least a year old, clean) | 0.3 |
+| Well-known service (`data/known_good.txt`) | 0.5 |
+| Installed desktop program (native messaging) | 0.5 |
+| Runtime address, the publisher's domain in the code and nothing untrusted | 0.5 |
+| Runtime address, otherwise | 0.6 |
+| Unknown domain, or runtime address with an untrusted one in the code | 1.0 |
+| Untrusted: flagged, registered < 180 days ago, data-drop service, or a public IP used in the code | 1.5 |
+
+Then **diminishing points**: capability findings together give at most 15; sorted by points, the
+1st counts 100%, the 2nd 75%, the 3rd 56%, … A confirmed critical finding guarantees at least 75 and a
+confirmed high one at least 50, but only for behaviour in the code (not permissions) whose destination
+is not discounted. Capped at 100. Levels: safe < 10 ≤ low < 25 ≤ medium < 50 ≤ high < 75 ≤ critical.
 Every point appears in `breakdown` with the calculation in `note`.
+
+Review rules (`review.py`) that make a finding count less, always with the reason shown:
+"runs downloaded code" through minified or library code → at most high, likely; User Scripts API →
+medium; a trace that lies on one line of minified code and does not end at an unknown or untrusted
+address → likely; an untrusted site the extension declares itself loses the backend's "own site" discount.
+
+Accuracy is measured with `tools/evaluate.py` (see `evaluation/README.md` and `evaluation/findings.md`).
 
 ## Configuration (environment variables)
 
@@ -107,8 +132,13 @@ Every point appears in `breakdown` with the calculation in `note`.
 
 ## Known limitations
 
-* The score is only as good as the backend's findings; false positives raise it (see `reviewed`).
-* Weights are initial values; they are calibrated in the evaluation phase.
+* The score is only as good as the backend's findings; false positives raise it (see `reviewed`), and
+  behaviour its data-flow tracking misses is not scored (see `evaluation/findings.md`).
+* Weights were calibrated on 59 Web Store extensions and 13 test samples; a larger set may move them.
+* A company's other domains are not recognised as "own" unless the name, manifest or store page link
+  them (1Password → kolide.com is "unknown").
+* Publisher details come from the Web Store page's HTML; if Google changes it, the lookup returns
+  nothing and scores become stricter, not laxer.
 * Hosts built at runtime are not visible as text; bare host names without a scheme are not collected.
 * Some TLDs (.io, .gl, …) have no RDAP service, so their age stays unknown.
 * Without an API key, reputation uses only the local blocklist.
