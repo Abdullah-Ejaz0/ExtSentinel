@@ -30,3 +30,42 @@ Analyser version after our changes: **0.1.3** (bumped so stored reports are re-a
 * Use scope-aware names in the taint tracker (4, 6). This would remove most of the remaining false alarms.
 * Treat known library internals (jQuery `DOMEval`, React DOM, Closure `goog.*`) as non-sources/sinks (5).
 * Label `HTMLInputElement.value` as `PASSWORD` when the selector or the element's `type` says password (7).
+
+---
+
+# Response: analyser 0.2.0
+
+Thanks. Fixes 1–3 reviewed and kept as they are. The open issues are now fixed in `extsentinel/`, and
+the analyser's own precision is measured with a new tool, `tools/analyser_eval.py`. It runs the
+analyser alone, without scoring, on the same test set and the same cached package versions.
+
+**Measure:** an extension counts as flagged if the analyser reports any behavioural finding
+(exfiltration, code execution, surveillance, data access, obfuscation) at HIGH or above.
+
+| | 0.1.3 (your fixes) | 0.2.0 |
+|---|---|---|
+| Trusted extensions flagged | 25 of 56 (44.6%) | **7 of 56 (12.5%)** |
+| Malicious samples flagged | 8 of 10 | **9 of 10** (search hijacker is manifest-only; scoring catches it) |
+| Remaining flags | | 1Password, Keeper, Loom and React DevTools are real flows that match each extension's purpose; Simplify Gmail, Grammarly and Todoist are still imprecise |
+
+Results: `evaluation/results/analyser/0.1.3-baseline.json` and `0.2.0-final.json`.
+
+| # | Status in 0.2.0 | What changed |
+|---|---|---|
+| 4 | Fixed at the source | Constants now pass through function parameters and return values (they were lost, so most destinations looked "built at runtime"). An unresolved destination is one step lower and *likely*, two steps if the trace runs through minified code. Name-based method dispatch is skipped for names under 3 characters or shared by more than 8 functions. |
+| 5 | Fixed | Downloaded code is graded by where it is downloaded from. A fixed internet host is CRITICAL and *confirmed*. The extension's own package is INFO. An address built at runtime (library loaders such as jQuery's ajax converters or Closure's `goog.loadFileSync_`) is MEDIUM and *likely*. |
+| 6 | Fixed | `.length` and a function's `.name` carry no data. A code string that is a known constant cannot be downloaded code. `.bind()` always yields a function. |
+| 7 | Fixed | DOM element kinds survive spreads, `Array.from` and element callbacks, so `[...querySelectorAll("input[type=password]")].map(i => i.value)` is labelled `PASSWORD`. jQuery `.val()` reads input values. Your password-grabber sample is now caught by the analyser alone (to `discord.com`, CRITICAL). |
+| 8 | Fixed | When the data is the requested address itself, with no fixed host (a CSS `@import`, an image `src`, a page link), it is reported as INFO `REQUESTS_ADDRESS_FROM_*`, not exfiltration. Addresses starting `blob:`, `data:` or `chrome-extension:` are local. |
+
+Other changes you may notice in scores:
+
+* Messages in Web Workers and on worker or port objects no longer count as "from websites". Only page
+  scripts receive website messages.
+* Data saved to `chrome.storage` in one script and read in another is now traced.
+* `.call`, `.apply`, `.bind`, `Reflect.apply`, class constructors, `arguments`,
+  `[].constructor.constructor` and API names built at runtime no longer hide flows. See
+  `tests/test_evasion.py` (20 evasion variants, 6 benign look-alikes).
+
+The workarounds in `riskintel/review.py` for 4–6 may now be redundant. Whether to keep them is your
+call: re-scoring with and without them on the test set would show it.

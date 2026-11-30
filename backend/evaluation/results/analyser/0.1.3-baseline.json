@@ -1,0 +1,2052 @@
+{
+  "meta": {
+    "code": "extsentinel 0.1.3",
+    "parser": "auto",
+    "only": null
+  },
+  "summary": {
+    "benign_false_alarms": {
+      "n": 56,
+      "flagged": 25,
+      "rate": 0.446,
+      "names": [
+        "1Password",
+        "Adobe Acrobat",
+        "Clockify",
+        "ColorZilla",
+        "Dashlane",
+        "Evernote Web Clipper",
+        "Ghostery",
+        "Google Translate",
+        "Grammarly",
+        "Keeper",
+        "LastPass",
+        "Loom",
+        "McAfee WebAdvisor",
+        "NordPass",
+        "Postman Interceptor",
+        "React Developer Tools",
+        "Save to Google Drive",
+        "Screencastify",
+        "Simplify Gmail",
+        "SponsorBlock",
+        "Stylus",
+        "Tampermonkey",
+        "Todoist",
+        "Vue.js devtools",
+        "Zotero Connector"
+      ]
+    },
+    "benign_false_alarms_confirmed_only": {
+      "n": 56,
+      "flagged": 25,
+      "rate": 0.446,
+      "names": [
+        "1Password",
+        "Adobe Acrobat",
+        "Clockify",
+        "ColorZilla",
+        "Dashlane",
+        "Evernote Web Clipper",
+        "Ghostery",
+        "Google Translate",
+        "Grammarly",
+        "Keeper",
+        "LastPass",
+        "Loom",
+        "McAfee WebAdvisor",
+        "NordPass",
+        "Postman Interceptor",
+        "React Developer Tools",
+        "Save to Google Drive",
+        "Screencastify",
+        "Simplify Gmail",
+        "SponsorBlock",
+        "Stylus",
+        "Tampermonkey",
+        "Todoist",
+        "Vue.js devtools",
+        "Zotero Connector"
+      ]
+    },
+    "malicious_detected": {
+      "n": 10,
+      "flagged": 8,
+      "rate": 0.8,
+      "names": [
+        "[sample] Ad injector",
+        "[sample] Cookie stealer",
+        "[sample] Cookie stealer, minified",
+        "[sample] History thief",
+        "[sample] Keylogger",
+        "[sample] Keylogger, minified",
+        "[sample] Obfuscated cookie thief",
+        "[sample] Remote code loader"
+      ]
+    },
+    "rules_behind_false_alarms": {
+      "REMOTE_CODE_EXECUTION": 15,
+      "EXFIL_FORM_INPUT": 13,
+      "EXFIL_PAGE_COOKIES": 6,
+      "EXFIL_SCREENSHOT": 4,
+      "EXFIL_REQUEST_DATA": 3,
+      "EXFIL_COOKIES": 3,
+      "EXFIL_KEYSTROKES": 3,
+      "UNTRUSTED_CODE_EXECUTION": 2,
+      "EXFIL_CLIPBOARD": 2,
+      "EXFIL_IDENTITY": 1,
+      "EXFIL_GEOLOCATION": 1,
+      "PAGE_LEAK_COOKIES": 1
+    },
+    "errors": [],
+    "total_seconds": 2195.1
+  },
+  "results": [
+    {
+      "id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
+      "name": "1Password",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.12.46.29",
+      "seconds": 57.0,
+      "parser": "tree-sitter",
+      "js_files": 390,
+      "parsed_files": 390,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "inline/injected.js:3",
+            "inline/injected.js:3",
+            "background/background.js:34"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a program installed on your computer",
+          "where": [
+            "inline/injected.js:3",
+            "inline/injected.js:3",
+            "background/background.js:38"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to auth.kolide.",
+          "where": [
+            "inline/injected.js:3",
+            "inline/injected.js:3",
+            "background/background.js:85"
+          ]
+        },
+        {
+          "rule": "EXFIL_REQUEST_DATA",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends data your browser sends to websites (form posts or request headers) to a server whose address is built at runtime",
+          "where": [
+            "background/background.js:88",
+            "background/background.js:34",
+            "background/background.js:34"
+          ]
+        },
+        {
+          "rule": "EXFIL_REQUEST_DATA",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends data your browser sends to websites (form posts or request headers) to a program installed on your computer",
+          "where": [
+            "background/background.js:88",
+            "background/background.js:38",
+            "background/background.js:86"
+          ]
+        },
+        {
+          "rule": "EXFIL_REQUEST_DATA",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends data your browser sends to websites (form posts or request headers) to auth.kolide.",
+          "where": [
+            "background/background.js:88",
+            "background/background.js:85"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "gighmmpiobklfepjocnamgkkbiglidom",
+      "name": "AdBlock",
+      "category": "ad blocker",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.55.0",
+      "seconds": 24.4,
+      "parser": "tree-sitter",
+      "js_files": 92,
+      "parsed_files": 92,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "cfhdojbkjhnklbpkdaibdccddilifddb",
+      "name": "Adblock Plus",
+      "category": "ad blocker",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.53.0",
+      "seconds": 21.6,
+      "parser": "tree-sitter",
+      "js_files": 30,
+      "parsed_files": 30,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "efaidnbmnnnibpcajpcglclefindmkaj",
+      "name": "Adobe Acrobat",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "26.11.1.1",
+      "seconds": 41.8,
+      "parser": "tree-sitter",
+      "js_files": 635,
+      "parsed_files": 635,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "dist/vendor.js:2",
+            "dist/vendor.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "lmjegmlicamnimmfhcmpkclmigmmcbeh",
+      "name": "Application Launcher For Drive",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.10",
+      "seconds": 0.6,
+      "parser": "tree-sitter",
+      "js_files": 2,
+      "parsed_files": 2,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "gomekmidlodglbbmalcneegieacbdmki",
+      "name": "Avast Online Security & Privacy",
+      "category": "security",
+      "expected": "benign",
+      "ok": true,
+      "version": "22.12.9",
+      "seconds": 17.5,
+      "parser": "tree-sitter",
+      "js_files": 10,
+      "parsed_files": 10,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "nngceckbapebfimnlniiiahkandclblb",
+      "name": "Bitwarden",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.11.0",
+      "seconds": 96.0,
+      "parser": "tree-sitter",
+      "js_files": 33,
+      "parsed_files": 33,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "inomeogfingihgjfjlpeplalcfajhgai",
+      "name": "Chrome Remote Desktop",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.1",
+      "seconds": 0.2,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pmjeegjhjdlccodhacdgbgfagbpmccpe",
+      "name": "Clockify",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.13.1",
+      "seconds": 12.6,
+      "parser": "tree-sitter",
+      "js_files": 143,
+      "parsed_files": 143,
+      "high_findings": [
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "vendors.bundle.js:2",
+            "vendors.bundle.js:2",
+            "vendors.bundle.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "bhlhnicpbhignbdhedgjhgdocnmhomnp",
+      "name": "ColorZilla",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.1",
+      "seconds": 2.1,
+      "parser": "tree-sitter",
+      "js_files": 15,
+      "parsed_files": 15,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "js/content-script-combo.js:11",
+            "js/content-script-combo.js:11",
+            "js/content-script-combo.js:18"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "dmghijelimhndkbmpgbldicpogfkceaj",
+      "name": "Dark Mode",
+      "category": "appearance",
+      "expected": "unknown",
+      "ok": true,
+      "version": "0.5.9",
+      "seconds": 1.0,
+      "parser": "tree-sitter",
+      "js_files": 15,
+      "parsed_files": 15,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "eimadpbcbfnmbkopoojfekhnkhdbieeh",
+      "name": "Dark Reader",
+      "category": "appearance",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.9.135",
+      "seconds": 4.3,
+      "parser": "tree-sitter",
+      "js_files": 9,
+      "parsed_files": 9,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fdjamakpfbbddfjaooikfcpapjohcfmg",
+      "name": "Dashlane",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.2648.0",
+      "seconds": 170.5,
+      "parser": "tree-sitter",
+      "js_files": 140,
+      "parsed_files": 140,
+      "high_findings": [
+        {
+          "rule": "EXFIL_CLIPBOARD",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the contents of your clipboard to a server whose address is built at runtime",
+          "where": [
+            "console/static/js/86.chunk.js:17",
+            "console/static/js/86.chunk.js:23",
+            "console/static/js/86.chunk.js:23"
+          ]
+        },
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "high",
+          "confidence": "likely",
+          "title": "Sends what you type (individual keystrokes) to a server whose address is built at runtime",
+          "where": [
+            "console/static/js/86.chunk.js:1",
+            "console/static/js/86.chunk.js:23",
+            "console/static/js/86.chunk.js:23"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "bkdgflcldnnnapblkhphbgpggdiikppg",
+      "name": "DuckDuckGo Search & Tracker Protection",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.11.12",
+      "seconds": 20.1,
+      "parser": "tree-sitter",
+      "js_files": 40,
+      "parsed_files": 40,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "aabcgdmkeabbnleenpncegpcngjpnjkc",
+      "name": "Easy Auto Refresh",
+      "category": "productivity",
+      "expected": "unknown",
+      "ok": true,
+      "version": "6.5",
+      "seconds": 0.2,
+      "parser": "tree-sitter",
+      "js_files": 9,
+      "parsed_files": 9,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ponfpcnoihfmfllpaingbgckeeldkhle",
+      "name": "Enhancer for YouTube",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.0.19",
+      "seconds": 0.5,
+      "parser": "tree-sitter",
+      "js_files": 13,
+      "parsed_files": 13,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pioclpoplcdbaefihamjohnefbikjilc",
+      "name": "Evernote Web Clipper",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "7.47.0",
+      "seconds": 47.3,
+      "parser": "tree-sitter",
+      "js_files": 21,
+      "parsed_files": 21,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "commons.js:2",
+            "commons.js:2",
+            "commons.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends what you type (individual keystrokes) to a server whose address is built at runtime",
+          "where": [
+            "content.js:2",
+            "content.js:2",
+            "content.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "content.js:2",
+            "content.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "mlomiejdfkolichcflejclcbmpeaniij",
+      "name": "Ghostery",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "10.6.15",
+      "seconds": 30.5,
+      "parser": "tree-sitter",
+      "js_files": 1211,
+      "parsed_files": 1211,
+      "high_findings": [
+        {
+          "rule": "EXFIL_REQUEST_DATA",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends data your browser sends to websites (form posts or request headers) to a server whose address is built at runtime",
+          "where": [
+            "npm/@whotracksme/reporting/reporting/src/http.js:530",
+            "npm/@whotracksme/reporting/reporting/src/http.js:349"
+          ]
+        },
+        {
+          "rule": "EXFIL_SCREENSHOT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends screenshots or recordings of your tabs or screen to a server whose address is built at runtime",
+          "where": [
+            "background/report-issue.js:74",
+            "background/report-issue.js:78"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "fllaojicojecljbmefodhfapmkghcbnh",
+      "name": "Google Analytics Opt-out",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "5",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 2,
+      "parsed_files": 2,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ghbmnnjooekpmoecnnnilnnbdlolhkhi",
+      "name": "Google Docs Offline",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.112.1",
+      "seconds": 1.3,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ldipcbpaocekfooobnbcddclnhejkcpn",
+      "name": "Google Scholar Button",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.6",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 4,
+      "parsed_files": 4,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "aapbdbdomjkkjkaonfhkkikfgjllcleb",
+      "name": "Google Translate",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.0.18",
+      "seconds": 23.5,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "bubble_compiled.js:118",
+            "bubble_compiled.js:117",
+            "bubble_compiled.js:122"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "kbfnbcaeplbcioakkpcpgfkobkghlhen",
+      "name": "Grammarly",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "14.1352.0",
+      "seconds": 285.0,
+      "parser": "tree-sitter",
+      "js_files": 766,
+      "parsed_files": 766,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "src/js/Grammarly-bg.js:2",
+            "src/js/Grammarly-bg.js:2",
+            "src/js/Grammarly-newTab.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+          "where": [
+            "src/js/Grammarly-gDocs.js:2",
+            "src/js/Grammarly-gDocs.js:2",
+            "src/js/Grammarly-newTab.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "src/js/24833.vendors.chunk.js:2",
+            "src/js/24833.vendors.chunk.js:2",
+            "src/js/Grammarly-gDocs.js:2"
+          ]
+        },
+        {
+          "rule": "PAGE_LEAK_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Shares your browser cookies, including login sessions with the websites you visit",
+          "where": [
+            "src/js/Grammarly-check.js:1",
+            "src/js/Grammarly-check.js:1",
+            "src/js/Grammarly-gDocs.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "bcjindcccaagfpapjjmafapmmgkkhgoa",
+      "name": "JSON Formatter",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "0.10.2",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bfogiafebfohielmmehodmfbbebbbpei",
+      "name": "Keeper",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "18.3.0",
+      "seconds": 231.5,
+      "parser": "tree-sitter",
+      "js_files": 290,
+      "parsed_files": 290,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "content_scripts/libphonenumber.js:41",
+            "content_scripts/libphonenumber.js:42",
+            "content_scripts/libphonenumber.js:47"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "content_scripts/custom_elements/dist/5.js:2",
+            "content_scripts/custom_elements/dist/5.js:2",
+            "content_scripts/debugPage/debug.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a program installed on your computer",
+          "where": [
+            "content_scripts/prompt/34.js:1",
+            "content_scripts/prompt/34.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_SCREENSHOT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends screenshots or recordings of your tabs or screen to a server whose address is built at runtime",
+          "where": [
+            "browser_action/browser_action.js:2",
+            "browser_action/browser_action.js:2",
+            "browser_action/browser_action.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_SCREENSHOT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends screenshots or recordings of your tabs or screen to a program installed on your computer",
+          "where": [
+            "browser_action/browser_action.js:2",
+            "browser_action/browser_action.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "hdokiejnpimakedhajhdlcegeplioahd",
+      "name": "LastPass",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.158.0",
+      "seconds": 93.0,
+      "parser": "tree-sitter",
+      "js_files": 75,
+      "parsed_files": 75,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "static/js/118.118.chunk.js:1",
+            "static/js/118.118.chunk.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_CLIPBOARD",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the contents of your clipboard to a server whose address is built at runtime",
+          "where": [
+            "web-client-content-script.js:2",
+            "web-client-content-script.js:2",
+            "background-redux-new.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "web-client-content-script.js:2",
+            "web-client-content-script.js:2",
+            "web-client-content-script.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "blipmdconlkpinefehnmjammfjpmpbjk",
+      "name": "Lighthouse",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "100.0.0.5",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "liecbddmkiiihnedobmlmillhodjkdmb",
+      "name": "Loom",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "5.5.218",
+      "seconds": 203.1,
+      "parser": "tree-sitter",
+      "js_files": 60,
+      "parsed_files": 60,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "js/currentToastMsg.js:33",
+            "js/currentToastMsg.js:33",
+            "js/currentToastMsg.js:2736"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "js/currentToastMsg.js:101",
+            "js/currentToastMsg.js:5",
+            "js/currentToastMsg.js:5"
+          ]
+        },
+        {
+          "rule": "EXFIL_GEOLOCATION",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends your physical location to nominatim.openstreetmap.org",
+          "where": [
+            "js/content.js:5514",
+            "js/content.js:5514"
+          ]
+        },
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "js/currentToastMsg.js:5",
+            "js/currentToastMsg.js:5",
+            "js/currentToastMsg.js:5"
+          ]
+        },
+        {
+          "rule": "EXFIL_SCREENSHOT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends screenshots or recordings of your tabs or screen to a server whose address is built at runtime",
+          "where": [
+            "js/sw.js:2165",
+            "js/sw.js:5",
+            "js/sw.js:5"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "fheoggkfdfchfphceeifdbepaooicaho",
+      "name": "McAfee WebAdvisor",
+      "category": "security",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.2.0.1650",
+      "seconds": 34.9,
+      "parser": "tree-sitter",
+      "js_files": 66,
+      "parsed_files": 66,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "scripts/Sailer-Package/feature_collector.js:23",
+            "scripts/Sailer-Package/feature_collector.js:23"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "laookkfknpbbblfpciffpaejjkokdgca",
+      "name": "Momentum",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.27.12",
+      "seconds": 30.2,
+      "parser": "tree-sitter",
+      "js_files": 430,
+      "parsed_files": 430,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fooolghllnmhmmndgjiamiiodkpenpbb",
+      "name": "NordPass",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "7.12.15",
+      "seconds": 179.8,
+      "parser": "tree-sitter",
+      "js_files": 82,
+      "parsed_files": 82,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "js/classifier.js:108",
+            "js/classifier.js:2",
+            "js/classifier.js:137"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "js/classifier.js:136",
+            "js/classifier.js:96",
+            "js/classifier.js:136"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "chphlpgkkbolifaimnlloiipkdnihall",
+      "name": "OneTab",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.24",
+      "seconds": 15.7,
+      "parser": "tree-sitter",
+      "js_files": 10,
+      "parsed_files": 10,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bmnlcjabgnpnenekpadlanbbkooimhnj",
+      "name": "PayPal Honey",
+      "category": "shopping",
+      "expected": "questionable",
+      "ok": true,
+      "version": "19.8.0",
+      "seconds": 141.9,
+      "parser": "tree-sitter",
+      "js_files": 26,
+      "parsed_files": 26,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "h1-check.js:109",
+            "h1-check.js:104",
+            "h1-gpTips.js:70"
+          ]
+        },
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+          "where": [
+            "h0.js:124",
+            "h0.js:9",
+            "h0.js:124"
+          ]
+        },
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to d.joinhoney.com",
+          "where": [
+            "h0.js:124",
+            "h0.js:124"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "h1-check.js:109",
+            "h1-check.js:109",
+            "h1-check.js:109"
+          ]
+        },
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "h1-check.js:109",
+            "h1-check.js:109",
+            "h0.js:9"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "hkgfoiooedgoejojocmhlaklaeopbecg",
+      "name": "Picture-in-Picture Extension (by Google)",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.14",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "aicmkgpgakddgnaphhhpliifpcfhicfo",
+      "name": "Postman Interceptor",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.2.1",
+      "seconds": 9.4,
+      "parser": "tree-sitter",
+      "js_files": 4,
+      "parsed_files": 4,
+      "high_findings": [
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+          "where": [
+            "background/background.js:2",
+            "background/background.js:2",
+            "background/background.js:2"
+          ]
+        },
+        {
+          "rule": "EXFIL_REQUEST_DATA",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends data your browser sends to websites (form posts or request headers) to a server whose address is built at runtime",
+          "where": [
+            "background/background.js:2",
+            "background/background.js:2",
+            "background/background.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "pkehgijcmpdhfbdbbnkijodmdjhbjlgp",
+      "name": "Privacy Badger",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.9.15.2",
+      "seconds": 3.6,
+      "parser": "tree-sitter",
+      "js_files": 58,
+      "parsed_files": 58,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ghmbeldphafepmbegfdlkpapadhbakde",
+      "name": "Proton Pass",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.44.0",
+      "seconds": 59.0,
+      "parser": "tree-sitter",
+      "js_files": 152,
+      "parsed_files": 152,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fmkadmapgofadopljbjfkapdkoienihi",
+      "name": "React Developer Tools",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.0.0",
+      "seconds": 11.7,
+      "parser": "tree-sitter",
+      "js_files": 13,
+      "parsed_files": 13,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "build/fileFetcher.js:1",
+            "build/fileFetcher.js:1",
+            "build/main.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "build/main.js:1",
+            "build/main.js:1",
+            "build/main.js:1"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "gebbhagfogifgggkldgodflihgfeippi",
+      "name": "Return YouTube Dislike",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.1.7",
+      "seconds": 9.3,
+      "parser": "tree-sitter",
+      "js_files": 8,
+      "parsed_files": 8,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "gmbmikajjgmnabiglmofipeabaddhgne",
+      "name": "Save to Google Drive",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.0.9",
+      "seconds": 5.1,
+      "parser": "tree-sitter",
+      "js_files": 9,
+      "parsed_files": 9,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "js/elementposition.js:32",
+            "js/elementposition.js:31",
+            "js/elementposition.js:37"
+          ]
+        },
+        {
+          "rule": "EXFIL_IDENTITY",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends your Google account identity or access tokens to a server whose address is built at runtime",
+          "where": [
+            "js/optionspagebootstrap.js:187",
+            "js/optionspagebootstrap.js:187",
+            "js/uploadpagebootstrap.js:230"
+          ]
+        },
+        {
+          "rule": "EXFIL_SCREENSHOT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends screenshots or recordings of your tabs or screen to a server whose address is built at runtime",
+          "where": [
+            "js/uploadpagebootstrap.js:1040",
+            "js/uploadpagebootstrap.js:1045"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "mmeijimgabbpbgpdklnllpncmdofkcpn",
+      "name": "Screencastify",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.25.0.5534",
+      "seconds": 97.3,
+      "parser": "tree-sitter",
+      "js_files": 56,
+      "parsed_files": 56,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "assets/pendo/debugger-plugin.min.js:1894",
+            "assets/pendo/debugger-plugin.min.js:582",
+            "assets/pendo/debugger-plugin.min.js:1910"
+          ]
+        },
+        {
+          "rule": "UNTRUSTED_CODE_EXECUTION",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Websites can make it run code of their choice",
+          "where": [
+            "assets/worker-BOtfBjWk.js:3",
+            "assets/worker-BOtfBjWk.js:1",
+            "assets/worker-BOtfBjWk.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "base-dom-injection.js:5",
+            "base-dom-injection.js:8",
+            "base-dom-injection.js:142"
+          ]
+        },
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "base-dom-injection.js:134",
+            "base-dom-injection.js:142",
+            "content-scripts/gmail.js:146"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "edacconmaakjimmfgnblocblbcdcpbko",
+      "name": "Session Buddy",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.1.2",
+      "seconds": 21.1,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pbmlfaiicoikhdbjagjbglnbfcbcojpj",
+      "name": "Simplify Gmail",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.5.1",
+      "seconds": 2.2,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends what you type (individual keystrokes) to a server whose address is built at runtime",
+          "where": [
+            "js/simplifyGmail.js:10218",
+            "js/simplifyGmail.js:13640",
+            "js/simplifyGmail.js:17852"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "js/simplifyGmail.js:4152",
+            "js/simplifyGmail.js:13640",
+            "js/simplifyGmail.js:17852"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "mnjggcdmjocbbbhaepdhchncahnbgone",
+      "name": "SponsorBlock",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.1.6",
+      "seconds": 7.5,
+      "parser": "tree-sitter",
+      "js_files": 7,
+      "parsed_files": 7,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "js/content.js:2",
+            "js/content.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "plpdjbappofmfbgdmhoaabefbobddchk",
+      "name": "Sticky Notes",
+      "category": "productivity",
+      "expected": "unknown",
+      "ok": true,
+      "version": "3.8",
+      "seconds": 16.7,
+      "parser": "tree-sitter",
+      "js_files": 37,
+      "parsed_files": 37,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "clngdbkpkpeebahjckkjfobafhncgmne",
+      "name": "Stylus",
+      "category": "appearance",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.4.18",
+      "seconds": 12.1,
+      "parser": "tree-sitter",
+      "js_files": 30,
+      "parsed_files": 30,
+      "high_findings": [
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "js/apply.js:490",
+            "js/apply.js:496"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "gipkdnbjfhjenfgehofkimpffdbkgppd",
+      "name": "SuperFlex",
+      "category": "productivity",
+      "expected": "unknown",
+      "ok": true,
+      "version": "7.0.0",
+      "seconds": 6.8,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "content-scripts/content.js:737",
+            "content-scripts/content.js:49",
+            "content-scripts/content.js:48"
+          ]
+        },
+        {
+          "rule": "EXFIL_PASSWORD",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends passwords typed into password fields to a server whose address is built at runtime",
+          "where": [
+            "content-scripts/content.js:477",
+            "content-scripts/content.js:1001",
+            "background.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "content-scripts/content.js:477",
+            "content-scripts/content.js:1001",
+            "background.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_PASSWORD",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends passwords typed into password fields to the website you are on",
+          "where": [
+            "content-scripts/content.js:526",
+            "content-scripts/content.js:534"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "dhdgffkkebhmkfjojejmpbldmpobfkfo",
+      "name": "Tampermonkey",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "5.5.1",
+      "seconds": 19.2,
+      "parser": "tree-sitter",
+      "js_files": 12,
+      "parsed_files": 12,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "background.js:622",
+            "background.js:275",
+            "background.js:415"
+          ]
+        },
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to a server whose address is built at runtime",
+          "where": [
+            "background.js:283",
+            "background.js:340",
+            "background.js:340"
+          ]
+        },
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to a program installed on your computer",
+          "where": [
+            "background.js:283",
+            "background.js:454"
+          ]
+        },
+        {
+          "rule": "UNTRUSTED_CODE_EXECUTION",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Websites can make it run code of their choice",
+          "where": [
+            "lint.js:27",
+            "lint.js:28"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "jldhpllghnbhlbpcmnajkpdmadaolakh",
+      "name": "Todoist",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "12.21.10",
+      "seconds": 6.9,
+      "parser": "tree-sitter",
+      "js_files": 20,
+      "parsed_files": 20,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "pageWorld.js:685",
+            "pageWorld.js:20096",
+            "gmail/gmail_ext.js:18036"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "gmail/gmail_ext.js:4043",
+            "gmail/gmail_ext.js:12325",
+            "gmail/gmail_ext.js:2976"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "oejgccbfbmkkpaidnkphaiaecficdnfn",
+      "name": "Toggl Track",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.11.27",
+      "seconds": 38.8,
+      "parser": "tree-sitter",
+      "js_files": 166,
+      "parsed_files": 166,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "khncfooichmfjbepaaaebmommgaepoid",
+      "name": "Unhook",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.6.9",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "nffaoalbilbmmfgbnbgppjihopabppdk",
+      "name": "Video Speed Controller",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "0.11.2",
+      "seconds": 0.5,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "jghecgabfgfdldnmbfkhmffcabddioke",
+      "name": "Volume Master",
+      "category": "media",
+      "expected": "unknown",
+      "ok": true,
+      "version": "2.4.0",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "nhdogjmejiglipccpnnnanhbledajbpd",
+      "name": "Vue.js devtools",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.2.1",
+      "seconds": 53.6,
+      "parser": "tree-sitter",
+      "js_files": 65,
+      "parsed_files": 65,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a server whose address is built at runtime",
+          "where": [
+            "client/graph-BZwqCvqj.js:34283",
+            "client/graph-BZwqCvqj.js:7378",
+            "client/graph-BZwqCvqj.js:7354"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "gppongmhjkpfnbhagpmjfkannfbllamg",
+      "name": "Wappalyzer",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.12.9",
+      "seconds": 1.4,
+      "parser": "tree-sitter",
+      "js_files": 10,
+      "parsed_files": 10,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bfbameneiokkgbdmiekhjnmfkcnldhhm",
+      "name": "Web Developer",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.0.1",
+      "seconds": 4.1,
+      "parser": "tree-sitter",
+      "js_files": 78,
+      "parsed_files": 73,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "kkelicaakdanhinjdeammmilcgefonfh",
+      "name": "Window Resizer",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.7.0.2169",
+      "seconds": 0.7,
+      "parser": "tree-sitter",
+      "js_files": 11,
+      "parsed_files": 11,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ekhagklcjbdpajgpjgmbionohlpdbjgc",
+      "name": "Zotero Connector",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "5.0.218",
+      "seconds": 8.0,
+      "parser": "tree-sitter",
+      "js_files": 107,
+      "parsed_files": 107,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "lib/SingleFile/single-file.js:1",
+            "lib/SingleFile/single-file.js:1",
+            "lib/SingleFile/single-file.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_PAGE_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends the cookies of websites you visit to a server whose address is built at runtime",
+          "where": [
+            "http.js:171",
+            "http.js:242",
+            "http.js:253"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/ad_injector",
+      "name": "[sample] Ad injector",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "2.0.3",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "REMOTE_SCRIPT_LOAD",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Loads code from ads.example-network.net and runs it inside the web pages you visit",
+          "where": [
+            "content.js:3"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/cookie_stealer",
+      "name": "[sample] Cookie stealer",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to api.telegram.org",
+          "where": [
+            "background.js:3",
+            "background.js:4"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/cookie_stealer_minified",
+      "name": "[sample] Cookie stealer, minified",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "3.0.2",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to api.telegram.org",
+          "where": [
+            "background.js:2",
+            "background.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/clean_copy_link",
+      "name": "[sample] Copy page link (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/history_thief",
+      "name": "[sample] History thief",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_HISTORY",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends your browsing history to webhook.site",
+          "where": [
+            "background.js:2",
+            "background.js:3"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/keylogger",
+      "name": "[sample] Keylogger",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+          "where": [
+            "content.js:4",
+            "content.js:6"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/keylogger_minified",
+      "name": "[sample] Keylogger, minified",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "2.4.1",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+          "where": [
+            "content.js:2",
+            "content.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/obfuscated_thief",
+      "name": "[sample] Obfuscated cookie thief",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.2.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "OBFUSCATED_CODE",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Contains deliberately obfuscated code",
+          "where": [
+            "content.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/form_grabber",
+      "name": "[sample] Password grabber",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 2,
+      "parsed_files": 2,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/clean_reading_ruler",
+      "name": "[sample] Reading ruler (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/remote_loader",
+      "name": "[sample] Remote code loader",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from the internet and runs it",
+          "where": [
+            "content.js:2",
+            "content.js:6"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/search_hijacker",
+      "name": "[sample] Search hijacker",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "4.1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/clean_tab_counter",
+      "name": "[sample] Tab counter (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+      "name": "uBlock Origin Lite",
+      "category": "ad blocker",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.1124.1811",
+      "seconds": 11.6,
+      "parser": "tree-sitter",
+      "js_files": 344,
+      "parsed_files": 344,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    }
+  ]
+}

@@ -29,7 +29,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from urllib.parse import urlparse
 
 from . import catalog as C
@@ -46,6 +46,8 @@ class Step:
     col: int
     pos: int
     note: str
+    # For downloaded data: where it came from ("url:<address or prefix>", "extension", "config", "dynamic")
+    detail: str | None = None
 
 
 Trace = tuple[Step, ...]
@@ -118,10 +120,15 @@ def extend_trace(v: Val, step: Step) -> Val:
     return Val({lab: (tr + (step,))[:MAX_TRACE] for lab, tr in v.taint.items()})
 
 
+def _is_bottom(v: Val) -> bool:
+    """A value that carries no information at all (a placeholder such as an unbound parameter)."""
+    return not (v.taint or v.kinds or v.funcs or v.path or v.props or v.items) and v.const is None and v.prefix is None
+
+
 def merge(old: Val | None, new: Val) -> Val:
     """Weak update used for variables and function parameters."""
-    if old is None:
-        return new
+    if old is None or _is_bottom(old):
+        return new  # nothing known yet: take the new value whole, constants included
     taint = dict(old.taint)
     for lab, tr in new.taint.items():
         taint.setdefault(lab, tr)
@@ -138,7 +145,7 @@ def merge(old: Val | None, new: Val) -> Val:
 
 
 def grew(old: Val | None, new: Val) -> bool:
-    if old is None:
+    if old is None or _is_bottom(old):
         return bool(new.taint or new.kinds or new.funcs or new.path or new.const is not None)
     return (
         len(new.taint) > len(old.taint)
@@ -159,6 +166,7 @@ class Flow:
     destination: str | None  # URL or URL prefix when statically known
     navigation: bool = False  # opens/navigates a tab rather than sending a background request
     dest_extension: bool = False  # destination is a page inside the extension itself
+    dest_labels: frozenset[str] = frozenset()  # data labels that are part of the destination address itself
 
 
 @dataclass
@@ -169,6 +177,7 @@ class CodeExec:
     prefix: str | None
     labels: dict[str, Trace]
     is_extension_url: bool = False
+    weak: bool = False  # the only sign the argument is code is its taint (no literal/concatenation/template)
 
 
 @dataclass
@@ -191,7 +200,10 @@ class FileAnalysis:
     injected_files: set[str] = field(default_factory=set)  # executeScript files / registered content scripts
     imported_files: set[str] = field(default_factory=set)  # importScripts / ES imports (same context)
     injected_ranges: list[tuple[int, int]] = field(default_factory=list)  # functions passed to executeScript({func})
+    worker_files: set[str] = field(default_factory=set)  # scripts started with new Worker(...)
     network_destinations: list[tuple[str | None, Step]] = field(default_factory=list)
+    stored: dict[str, Trace] = field(default_factory=dict)  # taint written to chrome.storage/localStorage
+    reads_storage: bool = False
     partial: bool = False
 
 
@@ -224,14 +236,17 @@ class Scope:
 
 
 class FuncInfo:
-    __slots__ = ("node", "scope", "params", "ret", "fid", "this_key")
+    __slots__ = ("node", "scope", "params", "extra", "ret", "fid", "this_key")
 
     def __init__(self, node, closure: Scope, this_key: str) -> None:
         self.node = node
         self.fid = id(node)
         self.scope = Scope(closure)
-        self.params: list[Val] = [EMPTY] * len(node.params or [])
-        self.ret: Val = EMPTY
+        # None = no value seen yet. Starting from EMPTY instead would make merge() drop constants,
+        # so a URL passed into a wrapper function would look unknown inside it.
+        self.params: list[Val | None] = [None] * len(node.params or [])
+        self.extra: Val | None = None  # arguments beyond the declared parameters (reachable via `arguments`)
+        self.ret: Val | None = None
         self.this_key = this_key  # pseudo-variable holding (field-insensitive) `this`
 
 
@@ -241,6 +256,7 @@ _API_ROOTS = {"chrome", "document", "navigator", "console", "JSON", "Math", "Obj
               "Reflect", "String", "Number", "Date", "localStorage", "sessionStorage", "location", "history", "$"}
 
 
+_CODE_LABELS = {"REMOTE_DATA", "UNTRUSTED_PAGE", "EXTERNAL_MESSAGE"}
 _URL_PASSTHROUGH = {"href", "toString", "toJSON", "origin", "searchParams"}
 _STORAGE_RE = re.compile(r"^chrome\.storage\.(?:local|sync|session|managed)\.(get|set)$")
 _CAPABILITY_PREFIXES = ("chrome.", "navigator.clipboard", "navigator.geolocation", "document.execCommand")
@@ -280,10 +296,17 @@ class FileAnalyzer:
         incoming_messages: Val | None = None,
         max_rounds: int = 5,
         node_budget: int = 3_000_000,
+        granted_namespaces: frozenset[str] = frozenset(),
+        incoming_storage: Val | None = None,
     ) -> None:
         self.path = path
         self.ast = ast
         self.incoming = incoming_messages or EMPTY
+        self.granted_namespaces = granted_namespaces
+        self.dests: dict[str, Val] = {}  # allocation site of an XHR/WebSocket -> its destination URL
+        # Download origins found in later rounds (a URL constant may reach a loader's parameter only
+        # after the first pass); applied to all traces when the analysis finishes.
+        self.origins: dict[int, str] = {}
         self.max_rounds = max_rounds
         self.node_budget = node_budget
         self.visits = 0
@@ -301,6 +324,8 @@ class FileAnalyzer:
         self.last_xhr_dest: Val | None = None
 
         self.result = FileAnalysis(path=path, parsed=True)
+        if incoming_storage is not None and incoming_storage.taint:
+            self.global_scope.vars["<storage>"] = incoming_storage
         self._flow_index: dict[tuple[int, str], Flow] = {}
         self._exec_index: dict[tuple[int, str], CodeExec] = {}
         self._seen_sites: set[tuple[str, int]] = set()
@@ -321,7 +346,24 @@ class FileAnalyzer:
             self.result.partial = True
         except RecursionError:
             self.result.partial = True
+        self._apply_origins()
         return self.result
+
+    def _apply_origins(self) -> None:
+        def fix(trace: Trace) -> Trace:
+            return tuple(
+                replace(s, detail=self.origins[s.pos]) if s.detail is not None and s.pos in self.origins
+                and s.file == self.path else s
+                for s in trace
+            )
+
+        for flow in self.result.flows:
+            flow.labels = {lab: fix(tr) for lab, tr in flow.labels.items()}
+        for ce in self.result.code_execs:
+            ce.labels = {lab: fix(tr) for lab, tr in ce.labels.items()}
+        self.result.stored = {lab: fix(tr) for lab, tr in self.result.stored.items()}
+        self.result.message_sends = [(st, Val({lab: fix(tr) for lab, tr in v.taint.items()}, v.kinds))
+                                     for st, v in self.result.message_sends]
 
     # -- helpers --
 
@@ -350,8 +392,13 @@ class FileAnalyzer:
         if len(sites) < 5 and step not in sites:
             sites.append(step)
 
-    def source(self, v: Val, label: str, node, note: str) -> Val:
+    def source(self, v: Val, label: str, node, note: str, detail: str | None = None) -> Val:
         st = self.step(node, f"source: {note}")
+        if detail is not None:
+            known = self.origins.get(st.pos)
+            if known is None or (known == "dynamic" and detail != "dynamic"):
+                self.origins[st.pos] = detail
+            st = Step(st.file, st.line, st.col, st.pos, st.note, detail)
         self.sensitive_read(label, st)
         return add_label(v, label, st)
 
@@ -367,7 +414,8 @@ class FileAnalyzer:
         flow = self._flow_index.get(key)
         if flow is None:
             flow = Flow(kind, self.step(node, f"sink: {note}"), {}, destination, navigation,
-                        dest is not None and "ext_url" in dest.kinds)
+                        dest is not None and "ext_url" in dest.kinds,
+                        frozenset(dest.taint) if dest is not None else frozenset())
             self._flow_index[key] = flow
             self.result.flows.append(flow)
         for lab, tr in val.taint.items():
@@ -375,11 +423,11 @@ class FileAnalyzer:
         if kind == "message":
             self.result.message_sends.append((flow.step, val))
 
-    def code_exec(self, kind: str, node, val: Val, note: str) -> None:
+    def code_exec(self, kind: str, node, val: Val, note: str, weak: bool = False) -> None:
         key = ((getattr(node, "range", None) or (0,))[0], kind)
         ce = self._exec_index.get(key)
         if ce is None:
-            ce = CodeExec(kind, self.step(node, note), val.const, val.prefix, {}, "ext_url" in val.kinds)
+            ce = CodeExec(kind, self.step(node, note), val.const, val.prefix, {}, "ext_url" in val.kinds, weak)
             self._exec_index[key] = ce
             self.result.code_execs.append(ce)
         elif ce.const != val.const:
@@ -483,7 +531,11 @@ class FileAnalyzer:
         self.func_stack.append(info)
         try:
             for i, p in enumerate(info.node.params or []):
-                self.bind_pattern(p, info.params[i] if i < len(info.params) else EMPTY, declare=True)
+                self.bind_pattern(p, (info.params[i] if i < len(info.params) else None) or EMPTY, declare=True)
+            if info.node.type != "ArrowFunctionExpression":
+                args_obj = taint_of(*info.params, info.extra)
+                args_obj.items = [p or EMPTY for p in info.params] + [info.extra or EMPTY]
+                self.assign_name("arguments", args_obj, declare=True)
             body = info.node.body
             if body.type == "BlockStatement":
                 self.block(body.body)
@@ -519,9 +571,14 @@ class FileAnalyzer:
                 known |= val.funcs
                 self.changed = True
 
-    def store_taint(self, v: Val) -> None:
+    def store_taint(self, v: Val, node=None, shared: bool = False) -> None:
         if not v.taint:
             return
+        if shared and node is not None:
+            # chrome.storage is shared by all of the extension's scripts; record it for cross-file bridging.
+            hop = self.step(node, "saves it to chrome.storage")
+            for lab, tr in v.taint.items():
+                self.result.stored.setdefault(lab, (tr + (hop,))[:MAX_TRACE])
         old = self.global_scope.vars.get("<storage>")
         new = merge(old, v)
         if grew(old, new):
@@ -538,7 +595,7 @@ class FileAnalyzer:
 
     def call_funcs(self, fval: Val, args: list[Val]) -> Val:
         """Invoke user functions: accumulate parameter values, return summary result."""
-        result = EMPTY
+        results: list[Val] = []
         for fid in fval.funcs:
             info = self.funcs.get(fid)
             if info is None:
@@ -549,14 +606,22 @@ class FileAnalyzer:
                 if grew(info.params[i], new):
                     info.params[i] = new
                     changed_here = True
+            if len(args) > len(info.params):
+                new = merge(info.extra, taint_of(*args[len(info.params):]))
+                if grew(info.extra, new):
+                    info.extra = new
+                    changed_here = True
             if changed_here:
                 self.changed = True
                 # Converge faster: re-run the body now if it already ran this round.
                 if fid in self.analyzed and fid not in self.in_progress and self.reanalysis.get(fid, 0) < 2:
                     self.reanalysis[fid] = self.reanalysis.get(fid, 0) + 1
                     self.analyze_function(info)
-            result = union(result, info.ret)
-        return result
+            if info.ret is not None:
+                results.append(info.ret)
+        if len(results) == 1:
+            return results[0]  # a single callee keeps its constant return value (e.g. a base URL)
+        return union(*results) if results else EMPTY
 
     def seed(self, fval: Val, params: list[Val]) -> Val:
         """Treat `fval` as a callback the browser will invoke with `params`."""
@@ -666,6 +731,7 @@ class FileAnalyzer:
         if n.superClass is not None:
             self.expr(n.superClass)
         saved = self.class_this
+        ctor: Val | None = None
         self.class_this = f"<this:class:{id(n)}>"
         try:
             for m in n.body.body:
@@ -677,12 +743,18 @@ class FileAnalyzer:
                     self.register_method(self.static_key(m), value)
                     self.merge_this(self.class_this, value)
                 elif getattr(m, "value", None) is not None and m.value.type in ("FunctionExpression", "ArrowFunctionExpression"):
-                    self.register_method(self.static_key(m), self.func_val(m.value))
+                    key = self.static_key(m)
+                    fv = self.func_val(m.value)
+                    if key == "constructor":
+                        ctor = fv
+                    else:
+                        self.register_method(key, fv)
         finally:
             self.class_this = saved
+        cls = ctor if ctor is not None else EMPTY  # `new X(args)` invokes the constructor
         if n.type == "ClassDeclaration" and n.id is not None:
-            self.assign_name(n.id.name, EMPTY, declare=True)
-        return EMPTY
+            self.assign_name(n.id.name, cls, declare=True)
+        return cls
 
     # -- expressions --
 
@@ -709,8 +781,8 @@ class FileAnalyzer:
                 prefix = left.const if left.const is not None else left.prefix
                 v = taint_of(left, right)
                 v.const, v.prefix = const, prefix
-                if "ext_url" in left.kinds:
-                    v.kinds = frozenset({"ext_url"})  # chrome.runtime.getURL(...) + '?query'
+                if "ext_url" in left.kinds or ("ext_url" in right.kinds and (left.const or "").lower() in ("blob:", "")):
+                    v.kinds = frozenset({"ext_url"})  # chrome.runtime.getURL(...) + '?query', "blob:" + getURL(id)
                 return v
             if n.operator in ("==", "===", "!=", "!==", "<", ">", "<=", ">=", "instanceof", "in"):
                 return EMPTY  # comparisons do not carry data
@@ -756,6 +828,7 @@ class FileAnalyzer:
             items = [self.expr(e) if e is not None else EMPTY for e in n.elements]
             v = taint_of(*items)
             v.items = items
+            v.kinds = _element_kinds(*items)  # [...document.querySelectorAll('input[type=password]')]
             return v
         if t in ("FunctionExpression", "ArrowFunctionExpression"):
             return self.func_val(n)
@@ -806,6 +879,17 @@ class FileAnalyzer:
         return self.expr(n.property).const
 
     def member(self, obj: Val, prop: str | None, node) -> Val:
+        if prop == "length" or (prop == "name" and obj.funcs):
+            return Val()  # a size or a function's name is not the data itself
+        if prop == "constructor":
+            # x.constructor.constructor and (function(){}).constructor are the Function constructor (eval-equivalent).
+            if "ctor" in obj.kinds or obj.funcs or obj.path == "Function":
+                return Val(path="Function")
+            return Val(kinds=frozenset({"ctor"}))
+        if obj.path == "chrome" and prop is None:
+            return Val(dict(obj.taint), path="chrome.?")
+        if obj.path == "chrome.?" and prop is not None:
+            return Val(dict(obj.taint), path=self.resolve_hidden_namespace(prop))
         path = C.normalize_path(f"{obj.path}.{prop}") if obj.path and prop is not None else None
         if obj.props is not None and prop in obj.props:
             v = merge(taint_of(obj), obj.props[prop])
@@ -854,18 +938,31 @@ class FileAnalyzer:
                     kinds.add("dom_el")
                     kinds |= k & {"password_el"}
             if "xhr" in k and prop in ("response", "responseXML"):
-                v = self.source(v, "REMOTE_DATA", node, "reads an XMLHttpRequest response")
+                v = self.source(v, "REMOTE_DATA", node, "reads an XMLHttpRequest response", _origin(self.dest_of(obj)))
             if "port_in" in k and prop == "onMessage":
                 kinds.add("port_in_onmessage")
             if "port_out" in k and prop == "onMessage":
                 kinds.add("port_out_onmessage")
         if prop == "responseText":
-            v = self.source(v, "REMOTE_DATA", node, "reads an XMLHttpRequest response")
+            v = self.source(v, "REMOTE_DATA", node, "reads an XMLHttpRequest response",
+                            _origin(self.dest_of(obj)) if "xhr" in k else "dynamic")
         if "ext_url" in k and prop in _URL_PASSTHROUGH:
             kinds.add("ext_url")
         if kinds:
             v.kinds = v.kinds | frozenset(kinds)
         return v
+
+    def resolve_hidden_namespace(self, method: str) -> str | None:
+        """`chrome[<computed at runtime>].method`: if exactly one API namespace the manifest grants
+        offers a sensitive `method`, the call can only be that one (Chrome rejects the others)."""
+        namespaces = set()
+        for p in list(C.CALL_SOURCES) + list(C.EVENT_SOURCES):
+            parts = p.split(".")
+            if parts[0] == "chrome" and len(parts) >= 3 and parts[1] in self.granted_namespaces and parts[2] == method:
+                namespaces.add(parts[1])
+        if len(namespaces) == 1:
+            return f"chrome.{namespaces.pop()}.{method}"
+        return None
 
     def assignment(self, n) -> Val:
         right = self.expr(n.right)
@@ -902,8 +999,9 @@ class FileAnalyzer:
             self.seed(val, [Val(kinds=frozenset({"paste_event"}))])
         elif prop == "onmessage":
             if "websocket" in k:
-                self.seed(val, [self.source(Val(), "REMOTE_DATA", node, "receives WebSocket data")])
-            elif obj.path in ("window", "self") or obj.path is None and not k:
+                self.seed(val, [self.source(Val(), "REMOTE_DATA", node, "receives WebSocket data", _origin(self.dest_of(obj)))])
+            elif obj.path in ("window", "self"):
+                # On workers, ports and channels, messages come from the extension itself.
                 self.listener("page_message", node)
                 self.seed(val, [Val(kinds=frozenset({"page_message"}))])
         elif prop == "src":
@@ -919,6 +1017,18 @@ class FileAnalyzer:
             self.sink("network", node, val, "navigates the page to a URL", val, navigation=True)
         if val.funcs and prop.startswith("on"):
             self.seed(val, [EMPTY])
+
+    def alloc_site(self, node) -> str:
+        return f"site#{(getattr(node, 'range', None) or (0,))[0]}"
+
+    def dest_of(self, v: Val) -> Val | None:
+        """Destination of an XHR/WebSocket, taken from its own allocation site(s).
+        If the object could come from several sites with different URLs, the destination is unknown."""
+        dests = [self.dests[s] for s in _site_kinds(v) if s in self.dests]
+        if not dests:
+            return self.last_xhr_dest if not _site_kinds(v) else None
+        urls = {d.const if d.const is not None else d.prefix for d in dests}
+        return dests[0] if len(urls) == 1 else None
 
     def listener(self, event: str, node) -> None:
         if self._site_once("listener:" + event, node):
@@ -941,6 +1051,19 @@ class FileAnalyzer:
         args = [self.arg_val(a) for a in n.arguments]
         path = fval.path
 
+        # fn.call(this, a, b) / fn.apply(this, [a, b]) / Reflect.apply(fn, this, [a, b]): invoke fn itself.
+        if path == "Reflect.apply" and args:
+            arr = args[2] if len(args) > 2 else EMPTY
+            fval, path = args[0], args[0].path
+            args, recv, prop = _spread_args(arr), None, None
+        elif prop in ("call", "apply") and recv is not None and (recv.funcs or recv.path):
+            rest = args[1:]
+            if prop == "apply":
+                rest = _spread_args(rest[0] if rest else EMPTY)
+            fval, path, args, recv, prop = recv, recv.path, rest, None, None
+        elif prop == "bind" and recv is not None and not recv.kinds & {"xhr", "websocket"}:
+            return Val(dict(recv.taint), recv.kinds | {"function"}, path=recv.path, funcs=recv.funcs)  # bound function
+
         if path is not None and path.startswith(_CAPABILITY_PREFIXES):
             self.capability(path, n)
 
@@ -960,10 +1083,13 @@ class FileAnalyzer:
         # and treat function arguments as callbacks receiving the receiver's data
         # (covers arr.forEach(fn), arr.map(fn), ...).
         result = taint_of(recv, *args)
+        # Collections of DOM elements stay collections of DOM elements through Array.from, filter, ...
+        result.kinds = _element_kinds(recv, *args)
+        element = Val(dict(recv.taint), _element_kinds(recv)) if recv is not None else EMPTY
         cb_ret = EMPTY
         for a in args:
             if a.funcs:
-                cb_ret = union(cb_ret, self.seed(a, [taint_of(recv), taint_of(recv)]))
+                cb_ret = union(cb_ret, self.seed(a, [element, taint_of(recv)]))
         if prop == "join" and recv is not None and recv.items is not None:
             sep = args[0].const if args else ","
             if sep is not None and all(i.const is not None for i in recv.items):
@@ -1026,10 +1152,14 @@ class FileAnalyzer:
         if path in ("setTimeout", "setInterval", "setImmediate"):
             if a0.funcs:
                 self.seed(a0, [])
-            elif a0.const is not None or a0.prefix is not None:
-                # Only when the argument is demonstrably a string (literal, concatenation, template);
-                # an opaque variable is far more often a callback.
-                self.code_exec("timer_string", n, a0, f"passes a code string to {path}()")
+            elif not a0.kinds & {"opaque", "function"} and (
+                a0.const is not None or a0.prefix is not None or a0.taint.keys() & _CODE_LABELS
+            ):
+                # A literal, concatenation or template is certainly a string. A value known only to carry
+                # downloaded/page data is probably one, but merged data paths can also put that taint on a
+                # callback variable, so that case is recorded as weaker evidence.
+                weak = a0.const is None and a0.prefix is None
+                self.code_exec("timer_string", n, a0, f"passes a code string to {path}()", weak=weak)
             return EMPTY
         if path == "importScripts":
             for a in args:
@@ -1050,7 +1180,7 @@ class FileAnalyzer:
             return EMPTY
         if path in ("$.getScript",):
             self.code_exec("script_src", n, a0, "loads and runs a script with jQuery.getScript()")
-            return self.source(Val(), "REMOTE_DATA", n, "downloads a script")
+            return self.source(Val(), "REMOTE_DATA", n, "downloads a script", _origin(a0))
         if path == "chrome.tabs.executeScript":
             details = next((a for a in args if a.props is not None), EMPTY)
             if details.props:
@@ -1091,6 +1221,16 @@ class FileAnalyzer:
         if path in ("chrome.runtime.getURL", "chrome.extension.getURL"):
             v = taint_of(*args)
             v.kinds = frozenset({"ext_url"})
+            v.const = a0.const
+            return v
+        if is_new and path in ("Worker", "SharedWorker"):
+            if a0.const is not None and not _is_remote_url(a0.const):
+                self.result.worker_files.add(a0.const)
+            return Val()
+        if is_new and path == "URL" and a0.const is not None and len(args) > 1 and not _is_remote_url(a0.const):
+            # new URL("./worker.js", import.meta.url): a file next to this script
+            v = taint_of(*args)
+            v.const, v.kinds = a0.const, frozenset({"ext_url"})
             return v
 
         # ---- DOM element creation / lookup ----
@@ -1120,7 +1260,7 @@ class FileAnalyzer:
             handler = a1
             rk = recv.kinds if recv is not None else frozenset()
             if "websocket" in rk and etype == "message":
-                self.seed(handler, [self.source(Val(), "REMOTE_DATA", n, "receives WebSocket data")])
+                self.seed(handler, [self.source(Val(), "REMOTE_DATA", n, "receives WebSocket data", _origin(self.dest_of(recv)))])
             elif etype in C.KEY_EVENTS:
                 self.listener("keyboard", n)
                 self.seed(handler, [Val(kinds=frozenset({"kbd_event"}))])
@@ -1145,7 +1285,11 @@ class FileAnalyzer:
                 for a in args[1:]:
                     self.seed(a, [Val(kinds=frozenset({"kbd_event"}))])
                 return EMPTY
-        if prop in C.JQUERY_KEY_METHODS and args and args[-1].funcs and recv is not None and "dom_el" not in recv.kinds:
+        if prop == "val" and not args and recv is not None:
+            # jQuery .val() reads an input's value.
+            label = "PASSWORD" if "password_el" in recv.kinds else "FORM_INPUT"
+            return self.source(taint_of(recv), label, n, "reads an input value with jQuery .val()")
+        if prop in C.JQUERY_KEY_METHODS and args and args[-1].funcs and recv is not None:
             self.listener("keyboard", n)
             self.seed(args[-1], [Val(kinds=frozenset({"kbd_event"}))])
             return EMPTY
@@ -1195,11 +1339,12 @@ class FileAnalyzer:
         m = _STORAGE_RE.match(path or "")
         if m or path in ("localStorage.setItem", "sessionStorage.setItem", "localStorage.getItem", "sessionStorage.getItem"):
             if (m and m.group(1) == "set") or (path or "").endswith("setItem"):
-                self.store_taint(taint_of(*[a for a in args if not a.funcs]))
+                self.store_taint(taint_of(*[a for a in args if not a.funcs]), n, shared=bool(m))
                 for a in args:
                     if a.funcs:
                         self.seed(a, [EMPTY])
                 return EMPTY
+            self.result.reads_storage = True
             stored = self.global_scope.vars.get("<storage>", EMPTY)
             for a in args:
                 if a.funcs:
@@ -1232,7 +1377,7 @@ class FileAnalyzer:
             if dest.props is not None and "url" in dest.props:
                 dest = dest.props["url"]
             self.sink("network", n, taint_of(*[a for a in args if not a.funcs]), note, dest, navigation=path == "open")
-            remote = self.source(Val(), "REMOTE_DATA", n, f"response of {path}()")
+            remote = self.source(Val(), "REMOTE_DATA", n, f"response of {path}()", _origin(dest))
             for a in args:
                 if a.funcs:
                     self.seed(a, [remote])
@@ -1249,23 +1394,26 @@ class FileAnalyzer:
         if recv is not None and "xhr" in recv.kinds:
             if prop == "open":
                 self.last_xhr_dest = a1
+                for site in _site_kinds(recv):
+                    self.dests[site] = a1
                 self.sink("network", n, taint_of(a1), "opens an XMLHttpRequest", a1)
                 return EMPTY
             if prop == "send":
-                self.sink("network", n, taint_of(a0), "sends data with XMLHttpRequest", self.last_xhr_dest)
+                self.sink("network", n, taint_of(a0), "sends data with XMLHttpRequest", self.dest_of(recv))
                 return EMPTY
             if prop == "setRequestHeader":
-                self.sink("network", n, taint_of(a1), "puts data in an XMLHttpRequest header", self.last_xhr_dest)
+                self.sink("network", n, taint_of(a1), "puts data in an XMLHttpRequest header", self.dest_of(recv))
                 return EMPTY
         if recv is not None and "websocket" in recv.kinds and prop == "send":
-            self.sink("network", n, taint_of(a0), "sends data over a WebSocket")
+            self.sink("network", n, taint_of(a0), "sends data over a WebSocket", self.dest_of(recv))
             return EMPTY
         if is_new and path in ("XMLHttpRequest", "ActiveXObject"):
-            return Val(kinds=frozenset({"xhr"}))
+            return Val(kinds=frozenset({"xhr", self.alloc_site(n)}))
         if is_new and path in ("WebSocket", "EventSource"):
             self.sink("network", n, taint_of(a0), f"opens a {path} connection", a0)
-            v = Val(kinds=frozenset({"websocket"}))
-            return v
+            site = self.alloc_site(n)
+            self.dests[site] = a0
+            return Val(kinds=frozenset({"websocket", site}))
         if is_new and path == "Image":
             return Val(kinds=frozenset({"dom_el", "img_el"}))
         if is_new and path == "FormData" and args and a0.kinds & {"dom_el"}:
@@ -1298,6 +1446,48 @@ class FileAnalyzer:
         return None
 
 
+_ELEMENT_KINDS = frozenset({"dom_el", "password_el"})
+
+
+def _element_kinds(*vals: Val | None) -> frozenset[str]:
+    out: frozenset[str] = frozenset()
+    for v in vals:
+        if v is not None:
+            out |= v.kinds & _ELEMENT_KINDS
+    return out
+
+
+def _spread_args(arr: Val) -> list[Val]:
+    """Arguments passed as an array (fn.apply / Reflect.apply). If the array was built at runtime its
+    elements are unknown: pass its data on, but mark it opaque so nothing is inferred about its type."""
+    if arr.items is not None:
+        return list(arr.items)
+    return [Val(dict(arr.taint), frozenset({"opaque"}))]
+
+
+_LOCAL_SCHEMES = ("blob:", "data:", "chrome-extension:", "chrome:", "about:", "javascript:", "moz-extension:")
+
+
+def _origin(dest: Val | None) -> str:
+    """Where downloaded data comes from, as far as the code shows."""
+    if dest is None:
+        return "dynamic"
+    if "ext_url" in dest.kinds:
+        return "extension"
+    if dest.taint.keys() & {"REMOTE_DATA"}:
+        return "config"  # the address itself was downloaded (e.g. from a configuration server)
+    url = dest.const if dest.const is not None else dest.prefix
+    if url:
+        if url.strip().lower().startswith(_LOCAL_SCHEMES):
+            return "extension"
+        return f"url:{url}"
+    return "dynamic"
+
+
+def _site_kinds(v: Val) -> list[str]:
+    return [k for k in v.kinds if k.startswith("site#")]
+
+
 def a0_kinds(args: list[Val]) -> frozenset[str]:
     return args[0].kinds if args else frozenset()
 
@@ -1312,5 +1502,7 @@ def _b64decode(s: str) -> str | None:
         return None
 
 
-def analyze_ast(path: str, ast, incoming: Val | None = None, max_rounds: int = 5) -> FileAnalysis:
-    return FileAnalyzer(path, ast, incoming, max_rounds=max_rounds).run()
+def analyze_ast(
+    path: str, ast, incoming: Val | None = None, max_rounds: int = 5, granted_namespaces: frozenset[str] = frozenset()
+) -> FileAnalysis:
+    return FileAnalyzer(path, ast, incoming, max_rounds=max_rounds, granted_namespaces=granted_namespaces).run()

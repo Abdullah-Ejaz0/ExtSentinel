@@ -1,0 +1,1377 @@
+{
+  "meta": {
+    "code": "extsentinel 0.2.0",
+    "parser": "auto",
+    "only": null
+  },
+  "summary": {
+    "benign_false_alarms": {
+      "n": 56,
+      "flagged": 7,
+      "rate": 0.125,
+      "names": [
+        "1Password",
+        "Grammarly",
+        "Keeper",
+        "Loom",
+        "React Developer Tools",
+        "Simplify Gmail",
+        "Todoist"
+      ]
+    },
+    "benign_false_alarms_confirmed_only": {
+      "n": 56,
+      "flagged": 6,
+      "rate": 0.107,
+      "names": [
+        "1Password",
+        "Grammarly",
+        "Keeper",
+        "Loom",
+        "React Developer Tools",
+        "Todoist"
+      ]
+    },
+    "malicious_detected": {
+      "n": 10,
+      "flagged": 9,
+      "rate": 0.9,
+      "names": [
+        "[sample] Ad injector",
+        "[sample] Cookie stealer",
+        "[sample] Cookie stealer, minified",
+        "[sample] History thief",
+        "[sample] Keylogger",
+        "[sample] Keylogger, minified",
+        "[sample] Obfuscated cookie thief",
+        "[sample] Password grabber",
+        "[sample] Remote code loader"
+      ]
+    },
+    "rules_behind_false_alarms": {
+      "EXFIL_FORM_INPUT": 4,
+      "EXFIL_KEYSTROKES": 1,
+      "EXFIL_GEOLOCATION": 1,
+      "EXFIL_SCREENSHOT": 1,
+      "PAGE_LEAK_COOKIES": 1
+    },
+    "errors": [],
+    "total_seconds": 1890.2
+  },
+  "results": [
+    {
+      "id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
+      "name": "1Password",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.12.46.29",
+      "seconds": 46.5,
+      "parser": "tree-sitter",
+      "js_files": 390,
+      "parsed_files": 390,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a program installed on your computer",
+          "where": [
+            "inline/injected.js:3",
+            "inline/injected.js:3",
+            "background/background.js:38"
+          ]
+        },
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to auth.kolide.",
+          "where": [
+            "inline/injected.js:3",
+            "inline/injected.js:3",
+            "background/background.js:85"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "gighmmpiobklfepjocnamgkkbiglidom",
+      "name": "AdBlock",
+      "category": "ad blocker",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.55.0",
+      "seconds": 19.3,
+      "parser": "tree-sitter",
+      "js_files": 92,
+      "parsed_files": 92,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "cfhdojbkjhnklbpkdaibdccddilifddb",
+      "name": "Adblock Plus",
+      "category": "ad blocker",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.53.0",
+      "seconds": 16.5,
+      "parser": "tree-sitter",
+      "js_files": 30,
+      "parsed_files": 30,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "efaidnbmnnnibpcajpcglclefindmkaj",
+      "name": "Adobe Acrobat",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "26.11.1.1",
+      "seconds": 46.9,
+      "parser": "tree-sitter",
+      "js_files": 635,
+      "parsed_files": 635,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "lmjegmlicamnimmfhcmpkclmigmmcbeh",
+      "name": "Application Launcher For Drive",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.10",
+      "seconds": 0.3,
+      "parser": "tree-sitter",
+      "js_files": 2,
+      "parsed_files": 2,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "gomekmidlodglbbmalcneegieacbdmki",
+      "name": "Avast Online Security & Privacy",
+      "category": "security",
+      "expected": "benign",
+      "ok": true,
+      "version": "22.12.9",
+      "seconds": 16.0,
+      "parser": "tree-sitter",
+      "js_files": 10,
+      "parsed_files": 10,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "nngceckbapebfimnlniiiahkandclblb",
+      "name": "Bitwarden",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.11.0",
+      "seconds": 84.4,
+      "parser": "tree-sitter",
+      "js_files": 33,
+      "parsed_files": 33,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "inomeogfingihgjfjlpeplalcfajhgai",
+      "name": "Chrome Remote Desktop",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.1",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pmjeegjhjdlccodhacdgbgfagbpmccpe",
+      "name": "Clockify",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.13.1",
+      "seconds": 12.1,
+      "parser": "tree-sitter",
+      "js_files": 143,
+      "parsed_files": 143,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bhlhnicpbhignbdhedgjhgdocnmhomnp",
+      "name": "ColorZilla",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.1",
+      "seconds": 1.7,
+      "parser": "tree-sitter",
+      "js_files": 15,
+      "parsed_files": 15,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "dmghijelimhndkbmpgbldicpogfkceaj",
+      "name": "Dark Mode",
+      "category": "appearance",
+      "expected": "unknown",
+      "ok": true,
+      "version": "0.5.9",
+      "seconds": 0.8,
+      "parser": "tree-sitter",
+      "js_files": 15,
+      "parsed_files": 15,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "eimadpbcbfnmbkopoojfekhnkhdbieeh",
+      "name": "Dark Reader",
+      "category": "appearance",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.9.135",
+      "seconds": 3.5,
+      "parser": "tree-sitter",
+      "js_files": 9,
+      "parsed_files": 9,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fdjamakpfbbddfjaooikfcpapjohcfmg",
+      "name": "Dashlane",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.2648.0",
+      "seconds": 147.1,
+      "parser": "tree-sitter",
+      "js_files": 140,
+      "parsed_files": 140,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bkdgflcldnnnapblkhphbgpggdiikppg",
+      "name": "DuckDuckGo Search & Tracker Protection",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.11.12",
+      "seconds": 15.9,
+      "parser": "tree-sitter",
+      "js_files": 40,
+      "parsed_files": 40,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "aabcgdmkeabbnleenpncegpcngjpnjkc",
+      "name": "Easy Auto Refresh",
+      "category": "productivity",
+      "expected": "unknown",
+      "ok": true,
+      "version": "6.5",
+      "seconds": 0.2,
+      "parser": "tree-sitter",
+      "js_files": 9,
+      "parsed_files": 9,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ponfpcnoihfmfllpaingbgckeeldkhle",
+      "name": "Enhancer for YouTube",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.0.19",
+      "seconds": 0.4,
+      "parser": "tree-sitter",
+      "js_files": 13,
+      "parsed_files": 13,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pioclpoplcdbaefihamjohnefbikjilc",
+      "name": "Evernote Web Clipper",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "7.47.0",
+      "seconds": 45.4,
+      "parser": "tree-sitter",
+      "js_files": 21,
+      "parsed_files": 21,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "mlomiejdfkolichcflejclcbmpeaniij",
+      "name": "Ghostery",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "10.6.15",
+      "seconds": 24.8,
+      "parser": "tree-sitter",
+      "js_files": 1211,
+      "parsed_files": 1211,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fllaojicojecljbmefodhfapmkghcbnh",
+      "name": "Google Analytics Opt-out",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "5",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 2,
+      "parsed_files": 2,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ghbmnnjooekpmoecnnnilnnbdlolhkhi",
+      "name": "Google Docs Offline",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.112.1",
+      "seconds": 0.9,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ldipcbpaocekfooobnbcddclnhejkcpn",
+      "name": "Google Scholar Button",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.6",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 4,
+      "parsed_files": 4,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "aapbdbdomjkkjkaonfhkkikfgjllcleb",
+      "name": "Google Translate",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.0.18",
+      "seconds": 18.7,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "kbfnbcaeplbcioakkpcpgfkobkghlhen",
+      "name": "Grammarly",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "14.1352.0",
+      "seconds": 251.7,
+      "parser": "tree-sitter",
+      "js_files": 766,
+      "parsed_files": 766,
+      "high_findings": [
+        {
+          "rule": "PAGE_LEAK_COOKIES",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Shares your browser cookies, including login sessions with the websites you visit",
+          "where": [
+            "src/js/Grammarly-check.js:1",
+            "src/js/Grammarly-check.js:1",
+            "src/js/Grammarly-gDocs.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "bcjindcccaagfpapjjmafapmmgkkhgoa",
+      "name": "JSON Formatter",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "0.10.2",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bfogiafebfohielmmehodmfbbebbbpei",
+      "name": "Keeper",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "18.3.0",
+      "seconds": 180.2,
+      "parser": "tree-sitter",
+      "js_files": 290,
+      "parsed_files": 290,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to a program installed on your computer",
+          "where": [
+            "content_scripts/prompt/34.js:1",
+            "content_scripts/prompt/34.js:1"
+          ]
+        },
+        {
+          "rule": "EXFIL_SCREENSHOT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends screenshots or recordings of your tabs or screen to a program installed on your computer",
+          "where": [
+            "browser_action/browser_action.js:2",
+            "browser_action/browser_action.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "hdokiejnpimakedhajhdlcegeplioahd",
+      "name": "LastPass",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.158.0",
+      "seconds": 82.1,
+      "parser": "tree-sitter",
+      "js_files": 75,
+      "parsed_files": 75,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "blipmdconlkpinefehnmjammfjpmpbjk",
+      "name": "Lighthouse",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "100.0.0.5",
+      "seconds": 0.2,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "liecbddmkiiihnedobmlmillhodjkdmb",
+      "name": "Loom",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "5.5.218",
+      "seconds": 204.0,
+      "parser": "tree-sitter",
+      "js_files": 60,
+      "parsed_files": 60,
+      "high_findings": [
+        {
+          "rule": "EXFIL_GEOLOCATION",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends your physical location to nominatim.openstreetmap.org",
+          "where": [
+            "js/content.js:5514",
+            "js/content.js:5514"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "fheoggkfdfchfphceeifdbepaooicaho",
+      "name": "McAfee WebAdvisor",
+      "category": "security",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.2.0.1650",
+      "seconds": 33.6,
+      "parser": "tree-sitter",
+      "js_files": 66,
+      "parsed_files": 66,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "laookkfknpbbblfpciffpaejjkokdgca",
+      "name": "Momentum",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.27.12",
+      "seconds": 25.2,
+      "parser": "tree-sitter",
+      "js_files": 430,
+      "parsed_files": 430,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fooolghllnmhmmndgjiamiiodkpenpbb",
+      "name": "NordPass",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "7.12.15",
+      "seconds": 147.5,
+      "parser": "tree-sitter",
+      "js_files": 82,
+      "parsed_files": 82,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "chphlpgkkbolifaimnlloiipkdnihall",
+      "name": "OneTab",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.24",
+      "seconds": 12.4,
+      "parser": "tree-sitter",
+      "js_files": 10,
+      "parsed_files": 10,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bmnlcjabgnpnenekpadlanbbkooimhnj",
+      "name": "PayPal Honey",
+      "category": "shopping",
+      "expected": "questionable",
+      "ok": true,
+      "version": "19.8.0",
+      "seconds": 110.4,
+      "parser": "tree-sitter",
+      "js_files": 26,
+      "parsed_files": 26,
+      "high_findings": [
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to d.joinhoney.com",
+          "where": [
+            "h0.js:124",
+            "h0.js:124"
+          ]
+        },
+        {
+          "rule": "EXFIL_REQUEST_DATA",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends data your browser sends to websites (form posts or request headers) to d.joinhoney.com",
+          "where": [
+            "h0.js:124",
+            "h0.js:124"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "hkgfoiooedgoejojocmhlaklaeopbecg",
+      "name": "Picture-in-Picture Extension (by Google)",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.14",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "aicmkgpgakddgnaphhhpliifpcfhicfo",
+      "name": "Postman Interceptor",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.2.1",
+      "seconds": 7.9,
+      "parser": "tree-sitter",
+      "js_files": 4,
+      "parsed_files": 4,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pkehgijcmpdhfbdbbnkijodmdjhbjlgp",
+      "name": "Privacy Badger",
+      "category": "privacy",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.9.15.2",
+      "seconds": 2.9,
+      "parser": "tree-sitter",
+      "js_files": 58,
+      "parsed_files": 58,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ghmbeldphafepmbegfdlkpapadhbakde",
+      "name": "Proton Pass",
+      "category": "password manager",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.44.0",
+      "seconds": 46.9,
+      "parser": "tree-sitter",
+      "js_files": 152,
+      "parsed_files": 152,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "fmkadmapgofadopljbjfkapdkoienihi",
+      "name": "React Developer Tools",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.0.0",
+      "seconds": 9.6,
+      "parser": "tree-sitter",
+      "js_files": 13,
+      "parsed_files": 13,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to api.github.com",
+          "where": [
+            "build/main.js:1",
+            "build/main.js:1",
+            "build/main.js:1"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "gebbhagfogifgggkldgodflihgfeippi",
+      "name": "Return YouTube Dislike",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.1.7",
+      "seconds": 10.5,
+      "parser": "tree-sitter",
+      "js_files": 8,
+      "parsed_files": 8,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "gmbmikajjgmnabiglmofipeabaddhgne",
+      "name": "Save to Google Drive",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.0.9",
+      "seconds": 3.9,
+      "parser": "tree-sitter",
+      "js_files": 9,
+      "parsed_files": 9,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "mmeijimgabbpbgpdklnllpncmdofkcpn",
+      "name": "Screencastify",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.25.0.5534",
+      "seconds": 84.5,
+      "parser": "tree-sitter",
+      "js_files": 56,
+      "parsed_files": 56,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "edacconmaakjimmfgnblocblbcdcpbko",
+      "name": "Session Buddy",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.1.2",
+      "seconds": 16.1,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "pbmlfaiicoikhdbjagjbglnbfcbcojpj",
+      "name": "Simplify Gmail",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.5.1",
+      "seconds": 1.8,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "high",
+          "confidence": "likely",
+          "title": "Sends what you type (individual keystrokes) to a server whose address is built at runtime",
+          "where": [
+            "js/simplifyGmail.js:10218",
+            "js/simplifyGmail.js:3681",
+            "js/simplifyGmail.js:3545"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "mnjggcdmjocbbbhaepdhchncahnbgone",
+      "name": "SponsorBlock",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.1.6",
+      "seconds": 6.1,
+      "parser": "tree-sitter",
+      "js_files": 7,
+      "parsed_files": 7,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "plpdjbappofmfbgdmhoaabefbobddchk",
+      "name": "Sticky Notes",
+      "category": "productivity",
+      "expected": "unknown",
+      "ok": true,
+      "version": "3.8",
+      "seconds": 13.5,
+      "parser": "tree-sitter",
+      "js_files": 37,
+      "parsed_files": 37,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "clngdbkpkpeebahjckkjfobafhncgmne",
+      "name": "Stylus",
+      "category": "appearance",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.4.18",
+      "seconds": 13.6,
+      "parser": "tree-sitter",
+      "js_files": 30,
+      "parsed_files": 30,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "gipkdnbjfhjenfgehofkimpffdbkgppd",
+      "name": "SuperFlex",
+      "category": "productivity",
+      "expected": "unknown",
+      "ok": true,
+      "version": "7.0.0",
+      "seconds": 6.9,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [
+        {
+          "rule": "EXFIL_PASSWORD",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends passwords typed into password fields to the website you are on",
+          "where": [
+            "content-scripts/content.js:534",
+            "content-scripts/content.js:534",
+            "content-scripts/content.js:477"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "dhdgffkkebhmkfjojejmpbldmpobfkfo",
+      "name": "Tampermonkey",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "5.5.1",
+      "seconds": 15.4,
+      "parser": "tree-sitter",
+      "js_files": 12,
+      "parsed_files": 12,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "jldhpllghnbhlbpcmnajkpdmadaolakh",
+      "name": "Todoist",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "12.21.10",
+      "seconds": 4.6,
+      "parser": "tree-sitter",
+      "js_files": 20,
+      "parsed_files": 20,
+      "high_findings": [
+        {
+          "rule": "EXFIL_FORM_INPUT",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends text you enter into forms on websites to openquickadd",
+          "where": [
+            "gmail/gmail_ext.js:4868",
+            "gmail/gmail_ext.js:55410",
+            "background.js:83"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "oejgccbfbmkkpaidnkphaiaecficdnfn",
+      "name": "Toggl Track",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "4.11.27",
+      "seconds": 31.3,
+      "parser": "tree-sitter",
+      "js_files": 166,
+      "parsed_files": 166,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "khncfooichmfjbepaaaebmommgaepoid",
+      "name": "Unhook",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.6.9",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "nffaoalbilbmmfgbnbgppjihopabppdk",
+      "name": "Video Speed Controller",
+      "category": "media",
+      "expected": "benign",
+      "ok": true,
+      "version": "0.11.2",
+      "seconds": 0.7,
+      "parser": "tree-sitter",
+      "js_files": 5,
+      "parsed_files": 5,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "jghecgabfgfdldnmbfkhmffcabddioke",
+      "name": "Volume Master",
+      "category": "media",
+      "expected": "unknown",
+      "ok": true,
+      "version": "2.4.0",
+      "seconds": 0.1,
+      "parser": "tree-sitter",
+      "js_files": 3,
+      "parsed_files": 3,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "nhdogjmejiglipccpnnnanhbledajbpd",
+      "name": "Vue.js devtools",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "8.2.1",
+      "seconds": 45.9,
+      "parser": "tree-sitter",
+      "js_files": 65,
+      "parsed_files": 65,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "gppongmhjkpfnbhagpmjfkannfbllamg",
+      "name": "Wappalyzer",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "6.12.9",
+      "seconds": 0.8,
+      "parser": "tree-sitter",
+      "js_files": 10,
+      "parsed_files": 10,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "bfbameneiokkgbdmiekhjnmfkcnldhhm",
+      "name": "Web Developer",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "3.0.1",
+      "seconds": 3.7,
+      "parser": "tree-sitter",
+      "js_files": 78,
+      "parsed_files": 73,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "kkelicaakdanhinjdeammmilcgefonfh",
+      "name": "Window Resizer",
+      "category": "developer",
+      "expected": "benign",
+      "ok": true,
+      "version": "2.7.0.2169",
+      "seconds": 0.6,
+      "parser": "tree-sitter",
+      "js_files": 11,
+      "parsed_files": 11,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ekhagklcjbdpajgpjgmbionohlpdbjgc",
+      "name": "Zotero Connector",
+      "category": "productivity",
+      "expected": "benign",
+      "ok": true,
+      "version": "5.0.218",
+      "seconds": 4.6,
+      "parser": "tree-sitter",
+      "js_files": 107,
+      "parsed_files": 107,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/ad_injector",
+      "name": "[sample] Ad injector",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "2.0.3",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "REMOTE_SCRIPT_LOAD",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Loads code from ads.example-network.net and runs it inside the web pages you visit",
+          "where": [
+            "content.js:3"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/cookie_stealer",
+      "name": "[sample] Cookie stealer",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to api.telegram.org",
+          "where": [
+            "background.js:3",
+            "background.js:4"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/cookie_stealer_minified",
+      "name": "[sample] Cookie stealer, minified",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "3.0.2",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_COOKIES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends your browser cookies, including login sessions to api.telegram.org",
+          "where": [
+            "background.js:2",
+            "background.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/clean_copy_link",
+      "name": "[sample] Copy page link (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/history_thief",
+      "name": "[sample] History thief",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_HISTORY",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Sends your browsing history to webhook.site",
+          "where": [
+            "background.js:2",
+            "background.js:3"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/keylogger",
+      "name": "[sample] Keylogger",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+          "where": [
+            "content.js:4",
+            "content.js:6"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/keylogger_minified",
+      "name": "[sample] Keylogger, minified",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "2.4.1",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "EXFIL_KEYSTROKES",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends what you type (individual keystrokes) to spell-stats-cdn.example-collector.net",
+          "where": [
+            "content.js:2",
+            "content.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/obfuscated_thief",
+      "name": "[sample] Obfuscated cookie thief",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.2.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "OBFUSCATED_CODE",
+          "severity": "high",
+          "confidence": "confirmed",
+          "title": "Contains deliberately obfuscated code",
+          "where": [
+            "content.js:2"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/form_grabber",
+      "name": "[sample] Password grabber",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 2,
+      "parsed_files": 2,
+      "high_findings": [
+        {
+          "rule": "EXFIL_PASSWORD",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Sends passwords typed into password fields to discord.com",
+          "where": [
+            "content.js:3",
+            "content.js:4",
+            "background.js:3"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/clean_reading_ruler",
+      "name": "[sample] Reading ruler (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/remote_loader",
+      "name": "[sample] Remote code loader",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [
+        {
+          "rule": "REMOTE_CODE_EXECUTION",
+          "severity": "critical",
+          "confidence": "confirmed",
+          "title": "Downloads code from cdn.speed-booster-updates.example-host.net and runs it",
+          "where": [
+            "content.js:2",
+            "content.js:6"
+          ]
+        }
+      ],
+      "flagged": true,
+      "flagged_confirmed": true
+    },
+    {
+      "id": "sample:samples/search_hijacker",
+      "name": "[sample] Search hijacker",
+      "category": "test sample",
+      "expected": "malicious",
+      "ok": true,
+      "version": "4.1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "sample:samples/clean_tab_counter",
+      "name": "[sample] Tab counter (clean)",
+      "category": "test sample",
+      "expected": "benign",
+      "ok": true,
+      "version": "1.0",
+      "seconds": 0.0,
+      "parser": "tree-sitter",
+      "js_files": 1,
+      "parsed_files": 1,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    },
+    {
+      "id": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+      "name": "uBlock Origin Lite",
+      "category": "ad blocker",
+      "expected": "benign",
+      "ok": true,
+      "version": "2026.1124.1811",
+      "seconds": 9.3,
+      "parser": "tree-sitter",
+      "js_files": 344,
+      "parsed_files": 344,
+      "high_findings": [],
+      "flagged": false,
+      "flagged_confirmed": false
+    }
+  ]
+}

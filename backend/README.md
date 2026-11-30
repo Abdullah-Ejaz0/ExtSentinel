@@ -117,7 +117,7 @@ pip install -r requirements.txt
 pytest -q
 ```
 
-The test suite runs every analysis test once per parser. With tree-sitter available: 92 passed and
+The test suite runs every analysis test once per parser. With tree-sitter available: 184 passed and
 2 skipped (tree-sitter-only features in their esprima variant). Where tree-sitter cannot load, the
 tree-sitter variants are skipped and the esprima variants still run.
 
@@ -170,28 +170,55 @@ appear in the `dest_host:` tags of flow findings.
 Stored data (`data/`, configurable with `EXTSENTINEL_DATA_DIR`):
 `packages/<id>/<version>.crx` and `reports/<id>/<version>.<mode>.json`. Every audited version is kept.
 
-## Evaluation support
+## Evaluation
 
-`mode=keyword` runs a naive scanner that reports every suspicious API mention. Running both modes
-over the same corpus measures how many false positives the data-flow analysis removes and
-whether it loses any true positives.
+`tools/analyser_eval.py` measures the analyser on its own, before any scoring, on the team's test set
+(`evaluation/testset.json`: 56 trusted Web Store extensions, 10 malicious and 3 clean samples). An
+extension counts as flagged when it has a behavioural finding (exfiltration, code execution,
+surveillance, data access, obfuscation) at HIGH or above. Packages are cached, so two analyser
+versions can be compared on exactly the same code.
 
-## Validation so far
+```bash
+python tools/analyser_eval.py --workers 10                 # current code
+python tools/analyser_eval.py --code ../other/backend      # another checkout, same packages
+```
 
-Unit tests pair each malicious pattern with a legitimate one using the same APIs. On real Web Store
-packages (November 2026):
+| Analyser | Trusted extensions flagged | Malicious samples flagged |
+|---|---|---|
+| 0.1.3 | 25 / 56 (44.6%) | 8 / 10 |
+| **0.2.0** | **7 / 56 (12.5%)** | **9 / 10** |
 
-| Extension | Scripts parsed | Behaviour findings ≥ MEDIUM | tree-sitter | esprima |
-|---|---|---|---|---|
-| uBlock Origin Lite | 344 / 344 | none | ~7 s | ~25 s |
-| Bitwarden Password Manager | 29 / 29 (~10 MB JS) | 1 (see below) | ~57 s | ~120 s+ |
+Results: `evaluation/results/analyser/`. The missed sample only overrides the search engine in its
+manifest; that is reported as a manifest finding, and scoring rates it. Of the 7 trusted
+extensions, 1Password, Keeper, Loom and React DevTools have real flows that match what they do
+(to their own desktop app, an owned service, reverse geocoding, a GitHub search). Simplify Gmail,
+Grammarly and Todoist are remaining analyser imprecision. What was wrong in 0.1.3 and what changed is
+in `evaluation/for_abdullah.md`.
 
-Both have legitimate keyboard listeners, password-field access, `document.cookie` reads and
-dynamic `Function` use that a keyword scanner flags; here they appear only as LOW/INFO with the
-reason ("read, no path to the network"). The one Bitwarden MEDIUM finding is tab URLs reaching an
-XMLHttpRequest whose server address is computed at runtime. That is consistent with Bitwarden
-sending a site's address when a login is saved to a configurable (self-hostable) server. The bundle
-is minified onto one line, so the trace has not been checked by hand.
+**Evasion resistance** (`tests/test_evasion.py`): 20 malicious variants must still be reported at
+HIGH or above, and 6 benign look-alikes must not reach MEDIUM. The variants use aliases,
+`.call`/`.apply`/`.bind`, `Reflect.apply`, class constructors, `arguments`, string splitting
+(`atob`, `fromCharCode`, `join`), delayed triggers, port and `chrome.storage` relays between scripts,
+and `[].constructor.constructor`.
+
+`mode=keyword` runs a naive scanner that reports every suspicious API mention, as a baseline for
+comparison.
+
+### Evidence rules learned from real extensions
+
+* **A receiver must be identifiable.** Data sent to a fixed host is reported at full severity. An
+  unresolved destination is one step lower and *likely* (it may be the extension's own server), and
+  two steps lower when the trace runs through minified code. When the data *is* the requested address
+  (an image `src`, a CSS `@import`, a link from the page), the request is reported as INFO, not as
+  exfiltration. Addresses starting `blob:`, `data:` or `chrome-extension:` are local.
+* **Downloaded code is graded by where it comes from.** A fixed internet host is CRITICAL and
+  *confirmed*. The extension's own package is INFO. An address built at runtime, as in library module
+  loaders, is MEDIUM and *likely*.
+* **Only page scripts hear websites.** `message` events in workers, extension pages, or on
+  worker/port objects come from the extension itself.
+* **Merged summaries need limits.** Name-based dispatch skips names under 3 characters or shared by
+  more than 8 functions. Arguments forwarded from runtime-built arrays are opaque, and a value counts
+  as a code string only on evidence.
 
 ## Known limitations
 
@@ -199,9 +226,13 @@ is minified onto one line, so the trace has not been checked by hand.
   flow without a data flow. This is a deliberate precision trade-off, and evaders can use it.
 * Flow-insensitive, field-insensitive analysis can over-approximate in very large bundles
   (it reports a flow that cannot happen in practice); findings carry the full trace so a reviewer can check.
-* Name-based method dispatch can connect same-named methods of unrelated objects.
-* Cross-file flows are modelled for content script → background messaging; storage written in one
-  script and read in another is not yet connected.
+* Name-based method dispatch can connect same-named methods of unrelated objects (limited as above).
+* Cross-file flows are modelled for messages (`sendMessage`, ports) and `chrome.storage`; other
+  channels (IndexedDB, `BroadcastChannel`, the network round trip) are not connected.
+* Downgrades for unresolved destinations can be exploited: an attacker who builds the address from
+  values the analysis cannot fold (e.g. several call sites with different constants) gets *likely*
+  findings one step lower instead of *confirmed* ones. Critical data (cookies, keystrokes,
+  passwords) still stays at HIGH.
 * Code fetched at runtime is, by definition, not visible to static analysis; the engine reports
   that remote code is executed, not what it does.
 * Under the esprima fallback, syntax it cannot handle even after rewriting (e.g. decorators) sends

@@ -164,6 +164,12 @@ class _Analysis:
                     if target and CS not in self.contexts.setdefault(target, set()):
                         self.contexts[target].add(CS)
                         changed = True
+                for ref in fa.worker_files:
+                    # Workers started by the extension run with the extension's origin, outside web pages.
+                    target = self._resolve_code_ref(base, ref, from_root=False)
+                    if target and PAGE not in self.contexts.setdefault(target, set()):
+                        self.contexts[target].add(PAGE)
+                        changed = True
                 own = self.contexts.get(name, set())
                 for ref in fa.imported_files:
                     target = self._resolve_code_ref(base, ref, from_root=False)
@@ -208,7 +214,11 @@ class _Analysis:
                 if result.syntax_errors:
                     self.syntax_error_files.append(name)
 
-    def run_taint(self, names, incoming: Val | None = None) -> None:
+    def granted_namespaces(self) -> frozenset[str]:
+        perms = self.info.permissions + self.info.optional_permissions
+        return frozenset(p.split(".")[0] for p in perms)
+
+    def run_taint(self, names, incoming: Val | None = None, storage: Val | None = None) -> None:
         for name in names:
             script = self.scripts[name]
             ast = self.asts.get(name)
@@ -216,9 +226,20 @@ class _Analysis:
                 self.analyses[name] = scan(name, script.text, self.parse_errors.get(name))
                 continue
             rounds = 5 if script.size < 300_000 else 2
-            self.analyses[name] = FileAnalyzer(name, ast, incoming, max_rounds=rounds).run()
+            self.analyses[name] = FileAnalyzer(
+                name, ast, incoming, max_rounds=rounds,
+                granted_namespaces=self.granted_namespaces(), incoming_storage=storage,
+            ).run()
             if self.analyses[name].partial:
                 self.warnings.append(f"{name}: analysis budget exhausted; results for this file are partial")
+
+    def shared_storage(self) -> Val:
+        """Sensitive data any script saved to chrome.storage (readable by every other script)."""
+        stored: dict = {}
+        for fa in self.analyses.values():
+            for lab, tr in fa.stored.items():
+                stored.setdefault(lab, tr)
+        return Val(stored)
 
     def incoming_messages(self) -> Val:
         """Data content scripts send to the background, with the hop added to each trace."""
@@ -274,10 +295,17 @@ def analyze_package(
     a.propagate_references()
 
     if mode == "dataflow":
+        # Second pass: data crosses script boundaries via messages and chrome.storage.
         incoming = a.incoming_messages()
-        if incoming.taint:
-            receivers = [n for n in a.scripts if a.contexts[n] & {BG, PAGE} and n in a.asts]
-            a.run_taint(receivers, incoming)
+        storage = a.shared_storage()
+        rerun = [
+            n for n in a.scripts if n in a.asts and (
+                (incoming.taint and a.contexts[n] & {BG, PAGE})
+                or (storage.taint and a.analyses[n].reads_storage)
+            )
+        ]
+        if rerun:
+            a.run_taint(rerun, incoming, storage)
 
     obfuscated = {n for n, r in a.obf.items() if r.obfuscated and n not in a.libraries}
     csp = a.info.raw.get("content_security_policy")
@@ -292,6 +320,7 @@ def analyze_package(
         eval_allowed_in_pages=a.info.manifest_version == 2 and "'unsafe-eval'" in csp_text,
         remote_scripts_allowed_in_pages=a.info.manifest_version == 2 and bool(re.search(r"script-src[^;]*https?:", csp_text)),
         sandbox_scripts=a.sandbox_scripts(),
+        minified=frozenset(n for n, r in a.obf.items() if r.minified),
     )
     analyses = list(a.analyses.values())
 
@@ -357,7 +386,7 @@ def analyze_package(
         host_permissions=a.info.host_permissions,
         optional_permissions=a.info.optional_permissions + a.info.optional_host_permissions,
         files=files,
-        warnings=a.warnings,
+        warnings=list(dict.fromkeys(a.warnings)),
     )
 
 

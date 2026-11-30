@@ -230,8 +230,14 @@ def test_extension_url_survives_url_building():
 
 
 def test_opaque_timer_argument_is_not_code():
-    fa = run("function later(cb, ms) { setTimeout(cb, ms); } window.addEventListener('message', e => later(e.data, 10));")
+    fa = run("function later(cb, ms) { setTimeout(cb, ms); } later(getCallback(), 10);")
     assert not fa.code_execs
+
+
+def test_page_message_passed_to_timer_is_code():
+    # postMessage cannot carry functions, so page data reaching setTimeout must be a string: it runs as code.
+    fa = run("function later(cb, ms) { setTimeout(cb, ms); } window.addEventListener('message', e => later(e.data, 10));")
+    assert any("UNTRUSTED_PAGE" in c.labels for c in fa.code_execs)
 
 
 def test_extension_url_through_static_method():

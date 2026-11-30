@@ -47,6 +47,8 @@ class Context:
     remote_scripts_allowed_in_pages: bool
     # Scripts of sandboxed pages: Chrome's default sandbox policy allows inline code and eval there.
     sandbox_scripts: frozenset[str] = frozenset()
+    # Minified scripts: short names are reused everywhere, so traces through them can join unrelated code.
+    minified: frozenset[str] = frozenset()
 
     def step_contexts(self, step: Step) -> set[ScriptContext]:
         for start, end in self.injected_ranges.get(step.file, []):
@@ -66,10 +68,16 @@ def _sev_for_destination(sensitivity: Severity, dest_class: str) -> Severity:
     return sensitivity.lowered(1)  # page origin / relative URL
 
 
+_LOCAL_SCHEMES = ("blob:", "data:", "chrome-extension:", "chrome:", "about:", "javascript:", "moz-extension:")
+_CONTROLLED_LABELS = {"REMOTE_DATA", "UNTRUSTED_PAGE", "EXTERNAL_MESSAGE"}
+
+
 def _classify_destination(flow: Flow, first_party: set[str]) -> tuple[str, str | None]:
     if "native program" in flow.step.note:
         return "native", None
     dest = flow.destination
+    if dest and dest.strip().lower().startswith(_LOCAL_SCHEMES):
+        return "local", None
     host = url_host(dest) if dest else None
     if host:
         return ("first_party" if host_matches(host, first_party) else "third_party"), host
@@ -140,9 +148,21 @@ def flow_findings(analyses: list[FileAnalysis], ctx: Context, out: FindingCollec
                     else:
                         continue  # input typed into the extension's own popup/options page is not page data
                 dest_class, host = _classify_destination(flow, first_party)
-                if flow.dest_extension or (flow.navigation and dest_class in ("dynamic", "page_origin")):
-                    # Opening one of the extension's own pages, or navigating a tab to an address
+                if flow.dest_extension or dest_class == "local" or (flow.navigation and dest_class in ("dynamic", "page_origin")):
+                    # Opening one of the extension's own pages or blobs, or navigating a tab to an address
                     # derived from its own URL, does not send data to a server we can identify.
+                    continue
+                if dest_class == "dynamic" and label in flow.dest_labels and not flow.dest_labels & _CONTROLLED_LABELS:
+                    # The data *is* the address being requested (an image, a stylesheet, a link the page
+                    # contains), with no fixed host and no downloaded configuration choosing the server.
+                    # Exfiltration needs a receiver the extension chose; this is loading what the data points to.
+                    out.add(
+                        f"REQUESTS_ADDRESS_FROM_{label}", Category.NETWORK, S.INFO,
+                        f"Requests addresses built from {lab.phrase}",
+                        f"Data flow traced: {_trace_text(trace, flow.step)}. The requested address is built from "
+                        "this data with no fixed server, so it is not sent to a receiver the extension chose.",
+                        [ctx.evidence(s) for s in trace] + [ctx.evidence(flow.step)], Confidence.CONFIRMED, [f"label:{label}"],
+                    )  # fmt: skip
                     continue
                 severity = _sev_for_destination(lab.sensitivity, dest_class)
                 gate, perm = _permission_gate(label, origin, ctx)
@@ -154,6 +174,22 @@ def flow_findings(analyses: list[FileAnalysis], ctx: Context, out: FindingCollec
                     caveats.append(f"only works if you grant the optional \"{perm}\" permission")
                 if confidence == Confidence.LIKELY:
                     severity = severity.lowered()
+                if dest_class == "dynamic" and gate != "missing":
+                    # An unresolved receiver is weaker evidence than a known third-party host: it may well be
+                    # the extension's own server (large apps build API addresses from configuration and earlier
+                    # responses). One step lower, and only "likely"; the endpoint layer can resolve it further.
+                    severity = severity.lowered()
+                    if confidence == Confidence.CONFIRMED:
+                        confidence = Confidence.LIKELY
+                    if any(s.file in ctx.minified for s in (*trace, flow.step)):
+                        # Neither end is pinned down and the path runs through minified code, where merged
+                        # summaries join unrelated functions: on its own this is weak evidence.
+                        severity = severity.lowered()
+                        caveats.append("the traced path runs through minified code, where the analysis is less precise")
+                    if flow.dest_labels & _CONTROLLED_LABELS:
+                        caveats.append("the destination address is built from downloaded or web-page data")
+                    else:
+                        caveats.append("the destination could not be resolved, so it may be the extension's own server")
                 if gate != "missing":
                     exfiltrated.add(label)
 
@@ -238,6 +274,67 @@ _EXEC_TEXT = {
 }
 
 
+def _remote_exec(ce: CodeExec, remote, contexts, where: str, how: str, blocked: bool, blocked_note: str,
+                 ctx: Context, out: FindingCollector) -> None:
+    """Downloaded data reaches code execution. How severe depends on where the code is downloaded from."""
+    origin = remote[0].detail or "dynamic"
+    evidence = [ctx.evidence(s) for s in remote] + [ctx.evidence(ce.step)]
+    trace = _trace_text(remote, ce.step)
+    if origin.startswith("url:"):
+        url = origin[4:]
+        host = url_host(url) if url.strip().lower().startswith(("http", "//", "ws")) else None
+        if host is None:
+            # A relative address: the extension's own files, except in page scripts where it is the website.
+            if contexts & PAGE_WORLD:
+                origin = "page_site"
+            else:
+                origin = "extension"
+    if origin == "extension":
+        out.add(
+            "PACKAGED_CODE_EXECUTION", Category.CODE_EXECUTION, S.INFO,
+            "Loads code from its own package and runs it",
+            f"Data flow traced: {trace}. The code comes from a file inside the extension, which the Web Store reviews.",
+            evidence, Confidence.CONFIRMED, [f"exec:{ce.kind}"],
+        )  # fmt: skip
+        return
+    if blocked:
+        out.add(
+            "REMOTE_CODE_EXECUTION", Category.CODE_EXECUTION, S.INFO,
+            "Has a code path that would run downloaded code, but Chrome blocks it",
+            f"Data flow traced: {trace}.{blocked_note}", evidence, Confidence.CONFIRMED, [f"exec:{ce.kind}"],
+        )  # fmt: skip
+        return
+    if origin.startswith("url:"):
+        host = url_host(origin[4:])
+        severity, confidence = S.CRITICAL, Confidence.CONFIRMED
+        title = f"Downloads code from {host} and runs it"
+        detail = f"The code is downloaded from {origin[4:]}, never reviewed by the Web Store, and can change at any time."
+        tags = [f"exec:{ce.kind}", f"dest_host:{host}"]
+    elif origin == "config":
+        severity, confidence = S.MEDIUM, Confidence.LIKELY
+        title = "Runs code from an address it downloads at runtime"
+        detail = "The address of the code is itself downloaded (for example from a configuration server)."
+        tags = [f"exec:{ce.kind}"]
+    elif origin == "page_site":
+        severity, confidence = S.HIGH, Confidence.LIKELY
+        title = "Runs code downloaded from the website you are on"
+        detail = "A relative address in a page script loads from the visited website, which then controls the code."
+        tags = [f"exec:{ce.kind}"]
+    else:
+        severity, confidence = S.MEDIUM, Confidence.LIKELY
+        title = "May run downloaded code (the download address is computed at runtime)"
+        detail = ("The download address could not be resolved statically. Module loaders inside libraries "
+                  "(e.g. Closure's goog.loadFileSync_) also match this pattern, usually for the extension's own files.")
+        tags = [f"exec:{ce.kind}"]
+    if ce.weak:
+        severity, confidence = severity.lowered(), Confidence.LIKELY
+        detail += " The argument is not visibly a string; it is treated as code because it carries downloaded data."
+    out.add(
+        "REMOTE_CODE_EXECUTION", Category.CODE_EXECUTION, severity, title,
+        f"Data flow traced: {trace}. {detail} It runs {where}.", evidence, confidence, tags,
+    )  # fmt: skip
+
+
 def _blocked_by_csp(kind: str, contexts: set[ScriptContext], ctx: Context, file: str | None = None) -> bool:
     """Chrome refuses eval/remote scripts in extension pages unless the CSP was relaxed (MV2 only).
 
@@ -292,6 +389,12 @@ def _one_exec(fa: FileAnalysis, ce: CodeExec, contexts, library, ctx: Context, o
 
     remote = ce.labels.get("REMOTE_DATA")
     untrusted = ce.labels.get("UNTRUSTED_PAGE") or ce.labels.get("EXTERNAL_MESSAGE")
+    if ce.const is not None:
+        remote = untrusted = None  # the executed string is a known constant: it cannot be downloaded code
+    if untrusted and not ce.labels.get("EXTERNAL_MESSAGE") and not ctx.step_contexts(untrusted[0]) & (PAGE_WORLD | {UNK}):
+        # Only scripts running inside web pages receive messages from websites. In the extension's own
+        # pages and workers, `message` events come from the extension itself.
+        untrusted = None
     blocked = _blocked_by_csp(ce.kind, contexts, ctx, ce.step.file)
     blocked_note = " Chrome's content security policy blocks this in extension pages, so it cannot run as written." if blocked else ""
     if ce.kind == "execute_script_code" and ctx.info.manifest_version == 3:
@@ -299,23 +402,24 @@ def _one_exec(fa: FileAnalysis, ce: CodeExec, contexts, library, ctx: Context, o
         blocked_note = " chrome.tabs.executeScript does not exist in Manifest V3, so this code can never run."
 
     if remote:
-        out.add(
-            "REMOTE_CODE_EXECUTION", Category.CODE_EXECUTION, S.INFO if blocked else S.CRITICAL,
-            "Has a code path that would run downloaded code, but Chrome blocks it" if blocked
-            else "Downloads code from the internet and runs it",
-            f"Data flow traced: {_trace_text(remote, ce.step)}. Code fetched at runtime is never reviewed by the "
-            f"Web Store and can change at any time; it runs {where}.{blocked_note}",
-            [ctx.evidence(s) for s in remote] + [ctx.evidence(ce.step)], Confidence.CONFIRMED, [f"exec:{ce.kind}"],
-        )  # fmt: skip
+        _remote_exec(ce, remote, contexts, where, how, blocked, blocked_note, ctx, out)
         return
+    weak_note = (" The argument is not visibly a string; it is treated as code because it carries web-page data, "
+                 "which merged data paths can also attach to a callback.") if ce.weak else ""
     if untrusted:
+        # A script never declared or injected may not run in web pages at all (e.g. a worker): weaker evidence.
+        unknown_origin = not ctx.step_contexts(untrusted[0]) & PAGE_WORLD and not ce.labels.get("EXTERNAL_MESSAGE")
         out.add(
-            "UNTRUSTED_CODE_EXECUTION", Category.CODE_EXECUTION, S.INFO if blocked else S.HIGH,
+            "UNTRUSTED_CODE_EXECUTION", Category.CODE_EXECUTION,
+            S.INFO if blocked else (S.MEDIUM if unknown_origin or ce.weak else S.HIGH),
             "Has a code path where websites could choose the code it runs, but Chrome blocks it" if blocked
             else "Websites can make it run code of their choice",
             f"Data flow traced: {_trace_text(untrusted, ce.step)}. Messages from web pages reach {how}, so a malicious "
-            f"site could run code with the extension's privileges.{blocked_note}",
-            [ctx.evidence(s) for s in untrusted] + [ctx.evidence(ce.step)], Confidence.CONFIRMED, [f"exec:{ce.kind}"],
+            f"site could run code with the extension's privileges.{blocked_note}"
+            + (f" {untrusted[0].file} is not declared as a content script, so it may not run in web pages at all."
+               if unknown_origin else "") + weak_note,
+            [ctx.evidence(s) for s in untrusted] + [ctx.evidence(ce.step)],
+            Confidence.LIKELY if unknown_origin or ce.weak else Confidence.CONFIRMED, [f"exec:{ce.kind}"],
         )  # fmt: skip
         return
 
